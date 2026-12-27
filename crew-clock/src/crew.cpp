@@ -132,12 +132,11 @@ void Column::begin(uint8_t target, double now) {
 
 float Column::settleTime(uint8_t from, uint8_t to) {
   if (from == to) return 0;
-  static Column c[COLUMNS];
-  c[0].init(0);                     // all columns have identical geometry
-  c[0].curX = COL_X[0];
-  c[0].curF = FLOOR_Y;
-  c[0].plan(from, to);
-  return c[0].settle;
+  static Column c;                  // scratch plan; all columns have identical geometry
+  c.init(0);
+  c.curF = FLOOR_Y;
+  c.plan(from, to);
+  return c.settle;
 }
 
 Pose Column::pose(double now) {
