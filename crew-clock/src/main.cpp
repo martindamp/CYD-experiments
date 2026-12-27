@@ -110,6 +110,7 @@ void loop() {
     localtime_r(&t, &l);
     if (header.synced) {
       strftime(header.date, sizeof header.date, "%a %d %b %Y", &l);
+      header.sky = skyAt((long long)t);
       ledcWrite(0, l.tm_hour >= 22 || l.tm_hour < 7 ? BL_NIGHT : BL_DAY);
     }
     if (header.status[0] && millis() - statusSince > 6000) header.status[0] = 0;

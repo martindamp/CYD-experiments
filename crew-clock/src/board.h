@@ -33,3 +33,7 @@ static inline uint16_t rgbBE(uint8_t r, uint8_t g, uint8_t b) { return swap16(rg
 #define BL_PIN       21
 #define BL_DAY       255
 #define BL_NIGHT     50       // dimmed 22:00 - 07:00
+
+// ---- day / night scenery: where the clock stands (Vejle area) ----
+#define SITE_LAT     55.7f
+#define SITE_LON     9.6f

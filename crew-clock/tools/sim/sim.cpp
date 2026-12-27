@@ -8,6 +8,7 @@
 uint32_t g_millis = 0;
 HardwareSerial Serial; EspClass ESP;
 #include "../../src/crew.cpp"
+#include "../../src/scenery.cpp"
 
 static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { if (++fails < 20) { printf("FAIL " __VA_ARGS__); printf("\n"); } } } while (0)
@@ -91,6 +92,11 @@ int main() {
       for (int k = 0; k < 4; k++) checkBounds(k, d.col[k].pose(t), t);
     }
   }
+  // sun: Vejle, 27 Dec 2026: rises about 08:45, sets about 15:45 local time
+  CHECK(sunElevation(day + 8 * 3600) < -3 && sunElevation(day + 12 * 3600) > 9, "sun elevation noon");
+  for (long long t = day; t < day + 86400; t += 60)
+    if ((sunElevation(t) > -0.83f) != (sunElevation(t + 60) > -0.83f))
+      printf("sun %s %02lld:%02lld\n", sunElevation(t + 60) > -0.83f ? "up" : "down", (t + 60 - day) / 3600, (t + 60 - day) / 60 % 60);
   if (fails) { printf("%d checks FAILED\n", fails); return 1; }
   printf("all checks passed\n");
 
@@ -109,6 +115,32 @@ int main() {
     char f[64];
     snprintf(f, sizeof f, "out/f%04d.ppm", n++);
     save(f, p, h, t);
+  }
+  // stills: the same clock by night, at dusk and by day
+  const char* names[] = {"out/s_night.ppm", "out/s_dusk.ppm", "out/s_day.ppm"};
+  const long long at[] = {day + 19 * 3600, day + 16 * 3600, day + 12 * 3600};
+  for (int k = 0; k < 3; k++) {
+    Director s;
+    for (double t = at[k] - 100; t < at[k] + 30; t += 0.1) s.update(t);
+    Pose p[4];
+    for (int i = 0; i < 4; i++) p[i] = s.col[i].pose(at[k] + 30);
+    h.sky = skyAt(at[k]);
+    save(names[k], p, h, 1.2);
+  }
+  // the 09:59 -> 10:00 change by day
+  {
+    Director s;
+    for (double t = ten - 100; t < ten - 30; t += 0.1) s.update(t);
+    int m = 0;
+    h.sky = skyAt(ten);
+    for (double t = ten - 16; t < ten + 3; t += 1.0 / 20) {
+      s.update(t);
+      Pose p[4];
+      for (int i = 0; i < 4; i++) p[i] = s.col[i].pose(t);
+      char f[64];
+      snprintf(f, sizeof f, "out/d%04d.ppm", m++);
+      save(f, p, h, t - ten + 30);
+    }
   }
   return 0;
 }

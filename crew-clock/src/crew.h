@@ -6,6 +6,8 @@
 #pragma once
 #include <stdint.h>
 #include "canvas.h"
+#include "board.h"
+#include "scenery.h"
 
 constexpr int COLUMNS = 4;
 constexpr int COL_X[COLUMNS] = {40, 108, 212, 280};
@@ -66,8 +68,9 @@ struct Header {
   char date[20] = "";
   char status[40] = "";
   bool online = false, synced = false;
+  Sky sky;
 };
 
 // Draw one column (worker, ladder, bars) / the whole screen.
-void drawColumn(Canvas& c, int index, const Pose& p, double now);
+void drawColumn(Canvas& c, int index, const Pose& p, double now, bool daytime = false);
 void drawScene(Canvas& c, const Pose pose[COLUMNS], const Header& h, double now);

@@ -4,8 +4,11 @@ Four tiny workers climb ladders and rebuild a seven-segment clock every minute o
 (ESP32-2432S028R). Bars are moved from where they are no longer needed to where they are,
 fetched from the floor hatch when more are needed, and dropped back when there are too many.
 
-![09:59 -> 10:00](docs/change.gif)
+![Night](docs/night.png)
+![Day](docs/day.png)
 
+- **Day and night.** Construction site with crane, moon and stars after dark; sun and green hills by
+  day, following the real sun at `SITE_LAT`/`SITE_LON` in `src/board.h`.
 - **One worker per digit.** Worker, ladder and bar never leave their column, so they cannot overlap.
 - **On time.** Work starts early enough (at most about 19 s) that the new digits are up at :00.
 - **Danish time** with daylight saving (`TZ_RULE` in `src/board.h`).

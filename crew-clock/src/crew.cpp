@@ -234,11 +234,16 @@ void hexBar(Canvas& c, float x, float y, float a, float len, float th, uint16_t 
 
 float barLen(float angle) { return mix(34, 48, fabsf(sinf(angle))); }
 
-void litBar(Canvas& c, float x, float y, float a) {
+void litBar(Canvas& c, float x, float y, float a, bool daytime) {
   float len = barLen(a);
-  hexBar(c, x, y, a, len, 10, rgbBE(150, 80, 10));
-  hexBar(c, x, y, a, len - 3, 7, rgbBE(255, 176, 30));
-  hexBar(c, x, y, a, len - 9, 2, rgbBE(255, 232, 150));
+  if (daytime) {                                   // dark rim so it stands out on a bright sky
+    hexBar(c, x, y, a, len, 10, rgbBE(110, 50, 0));
+    hexBar(c, x, y, a, len - 3, 7, rgbBE(255, 165, 0));
+    hexBar(c, x, y, a, len - 9, 2, rgbBE(255, 232, 140));
+  } else {                                         // soft cream glow at night
+    hexBar(c, x, y, a, len, 10, rgbBE(170, 150, 110));
+    hexBar(c, x, y, a, len - 2, 8, rgbBE(252, 240, 200));
+  }
 }
 
 void ladder(Canvas& c, int x, int top) {
@@ -249,7 +254,7 @@ void ladder(Canvas& c, int x, int top) {
 }
 
 void worker(Canvas& c, int index, const Pose& p, double now) {
-  static const uint8_t HAT[COLUMNS][3] = {{255, 210, 40}, {240, 80, 60}, {70, 200, 110}, {80, 160, 255}};
+  static const uint8_t HAT[COLUMNS][3] = {{255, 210, 40}, {240, 80, 60}, {245, 245, 245}, {80, 160, 255}};
   const uint16_t hat = rgbBE(HAT[index][0], HAT[index][1], HAT[index][2]);
   const uint16_t skin = rgbBE(245, 190, 150), suit = rgbBE(50, 100, 200), vest = rgbBE(255, 120, 20);
   const uint16_t boot = rgbBE(70, 45, 30), ink = rgbBE(15, 15, 25), glove = rgbBE(230, 230, 230);
@@ -305,37 +310,42 @@ void worker(Canvas& c, int index, const Pose& p, double now) {
 }
 }  // namespace
 
-void drawColumn(Canvas& c, int index, const Pose& p, double now) {
+void drawColumn(Canvas& c, int index, const Pose& p, double now, bool daytime) {
   const int cx = COL_X[index];
   for (int s = 0; s < 7; s++)                     // empty sockets
     hexBar(c, cx + SEG[s].x, SEG[s].y, SEG[s].vert ? HALF_PI_F : 0, SEG[s].vert ? 48 : 34, 4,
-           rgbBE(34, 40, 60));
-  c.fillRect(cx - 21, FLOOR_Y + 3, 42, 9, rgbBE(8, 8, 14));      // hatch
-  c.rect(cx - 22, FLOOR_Y + 2, 44, 11, rgbBE(90, 100, 130));
+           daytime ? rgbBE(100, 162, 224) : rgbBE(26, 42, 70));
+  c.fillRect(cx - 21, FLOOR_Y + 3, 42, 9, daytime ? rgbBE(75, 48, 28) : rgbBE(8, 8, 14));      // hatch
+  c.rect(cx - 22, FLOOR_Y + 2, 44, 11, daytime ? rgbBE(175, 130, 80) : rgbBE(90, 100, 130));
   if (p.feet < FLOOR_Y - 0.5f) ladder(c, (int)lroundf(p.x), (int)lroundf(p.feet) - 2);
   for (int s = 0; s < 7; s++)
-    if (p.mask >> s & 1) litBar(c, cx + SEG[s].x, SEG[s].y, SEG[s].vert ? HALF_PI_F : 0);
+    if (p.mask >> s & 1) litBar(c, cx + SEG[s].x, SEG[s].y, SEG[s].vert ? HALF_PI_F : 0, daytime);
   worker(c, index, p, now);
   if (p.carrying) {                               // keep the bar inside its column
     float ext = fabsf(cosf(p.barAngle)) * barLen(p.barAngle) / 2 + fabsf(sinf(p.barAngle)) * 5;
     float bx = constrain(p.barX, cx - COL_HALF + ext, cx + COL_HALF - ext);
-    litBar(c, bx, p.barY, p.barAngle);
+    litBar(c, bx, p.barY, p.barAngle, daytime);
   }
 }
 
 void drawScene(Canvas& c, const Pose pose[COLUMNS], const Header& h, double now) {
-  c.clear(rgbBE(14, 18, 32));
-  c.fillRect(0, FLOOR_Y, SCR_W, SCR_H - FLOOR_Y, rgbBE(52, 40, 34));
-  c.fillRect(0, FLOOR_Y, SCR_W, 2, rgbBE(150, 120, 90));
-  for (int i = 0; i < COLUMNS; i++) drawColumn(c, i, pose[i], now);
+  const bool daytime = h.sky.day >= 0.5f;
+  drawScenery(c, h.sky, now);
+  for (int i = 0; i < COLUMNS; i++) drawColumn(c, i, pose[i], now, daytime);
   if (h.synced) {                                 // colon blinks once per second
-    uint16_t col = fmod(now, 2.0) < 1.0 ? rgbBE(255, 176, 30) : rgbBE(90, 60, 20);
+    uint16_t col = fmod(now, 2.0) < 1.0 ? (daytime ? rgbBE(255, 165, 0) : rgbBE(245, 205, 120))
+                                        : (daytime ? rgbBE(200, 120, 20) : rgbBE(110, 95, 70));
     c.fillCircle(160, 90, 5, col);
     c.fillCircle(160, 132, 5, col);
   }
-  c.text(6, 5, h.date, rgbBE(190, 200, 225));
+  const uint16_t ink = daytime ? rgbBE(15, 40, 80) : rgbBE(190, 200, 225);
+  c.text(6, 5, h.date, ink);
   c.fillCircle(252, 8, 3, h.online ? rgbBE(60, 220, 110) : rgbBE(110, 110, 120));
-  c.rect(264, 1, 52, 15, rgbBE(90, 100, 130));
-  c.text(272, 5, "UPDATE", rgbBE(190, 200, 225));
-  if (h.status[0]) c.text(160 - Canvas::textW(h.status, 1) / 2, 22, h.status, rgbBE(255, 220, 120));
+  c.rect(264, 1, 52, 15, ink);
+  c.text(272, 5, "UPDATE", ink);
+  if (h.status[0]) {
+    int w = Canvas::textW(h.status, 1);
+    c.fillRect(160 - w / 2 - 4, 19, w + 8, 13, rgbBE(14, 18, 32));
+    c.text(160 - w / 2, 22, h.status, rgbBE(255, 220, 120));
+  }
 }
