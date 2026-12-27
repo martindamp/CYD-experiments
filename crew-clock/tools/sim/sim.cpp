@@ -1,0 +1,114 @@
+// PC test + renderer for src/crew.cpp. Checks every minute change of a day plus both DST
+// switches, then writes screenshots and animation frames to out/.
+#include <cstdio>
+#include <ctime>
+#include <cstdlib>
+#include <vector>
+#include "Arduino.h"
+uint32_t g_millis = 0;
+HardwareSerial Serial; EspClass ESP;
+#include "../../src/crew.cpp"
+
+static int fails = 0;
+#define CHECK(c, ...) do { if (!(c)) { if (++fails < 20) { printf("FAIL " __VA_ARGS__); printf("\n"); } } } while (0)
+
+static uint16_t fb[SCR_W * SCR_H];
+static void save(const char* name, const Pose* p, const Header& h, double anim) {
+  static uint16_t strip[SCR_W * STRIP_H];
+  for (int y = 0; y < SCR_H; y += STRIP_H) {
+    Canvas c; c.attach(strip, 0, y, SCR_W, STRIP_H);
+    drawScene(c, p, h, anim);
+    for (int i = 0; i < SCR_W * STRIP_H; i++) fb[y * SCR_W + i] = swap16(strip[i]);
+  }
+  FILE* f = fopen(name, "wb");
+  fprintf(f, "P6\n%d %d\n255\n", SCR_W, SCR_H);
+  for (uint16_t c : fb) {
+    uint8_t rgb[3] = {(uint8_t)((c >> 11) << 3), (uint8_t)(((c >> 5) & 63) << 2), (uint8_t)((c & 31) << 3)};
+    fwrite(rgb, 1, 3, f);
+  }
+  fclose(f);
+}
+
+// No pixel of a column may leave its own band.
+static void checkBounds(int i, const Pose& p, double t) {
+  static uint16_t full[SCR_W * SCR_H];
+  memset(full, 0, sizeof full);
+  Canvas c; c.attach(full, 0, 0, SCR_W, SCR_H);
+  drawColumn(c, i, p, t);
+  for (int y = 0; y < SCR_H; y++)
+    for (int x = 0; x < SCR_W; x++)
+      if (full[y * SCR_W + x]) CHECK(abs(x - COL_X[i]) <= COL_HALF, "column %d leaks at x=%d y=%d", i, x, y);
+}
+
+// Simulate the director around the minute boundary `b` and verify the wall at second 00.
+static void checkMinute(Director& d, long long b, bool bounds) {
+  uint8_t before[4], after[4];
+  Director::faceAt(b - 60, before);
+  Director::faceAt(b, after);
+  for (double t = b - 30; t < b + 12; t += 0.05) {
+    d.update(t);
+    for (int i = 0; i < 4; i++) {
+      Pose p = d.col[i].pose(t);
+      if (bounds) checkBounds(i, p, t);
+      if (t < b - 25) CHECK(p.mask == before[i] && !d.col[i].busy(), "not settled before change col %d at %lld+%.2f mask %d want %d busy %d", i, b, t - b, p.mask, before[i], d.col[i].busy());
+      if (t >= b + 0.06 && t < b + 1) CHECK(p.mask == after[i], "late at %lld col %d", b, i);
+    }
+  }
+  for (int i = 0; i < 4; i++) CHECK(!d.col[i].busy() && d.col[i].mask() == after[i], "not idle col %d", i);
+}
+
+int main() {
+  setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+  tzset();
+  float worst = 0;
+  for (int a = 0; a < 128; a++) (void)a;
+  for (int a = -1; a < 10; a++)
+    for (int b = -1; b < 10; b++) worst = fmaxf(worst, Column::settleTime(digitMask(a), digitMask(b)));
+  printf("longest change: %.1f s\n", worst);
+  CHECK(worst < 25, "a change takes too long");
+
+  // a whole day, minute by minute (27 Dec 2026, local midnight = 23:00 UTC the day before)
+  const long long day = 1798326000LL;
+  {
+    Director d;
+    for (double t = day - 100; t < day - 30; t += 0.1) d.update(t);
+    for (int m = 0; m <= 1440; m++) checkMinute(d, day + m * 60LL, m % 97 == 0 || (m % 60 == 0));
+  }
+  // daylight saving: 28 Mar 2027 and 25 Oct 2026, both switch at 01:00 UTC
+  for (long long sw : {1806195600LL, 1792890000LL}) {
+    Director d;
+    for (double t = sw - 200; t < sw - 30; t += 0.1) d.update(t);
+    checkMinute(d, sw, true);
+  }
+  // tap: take everything down and build it up again
+  {
+    Director d;
+    double t = day + 36610;                        // 10:10:10
+    for (int i = 0; i < 400; i++, t += 0.1) d.update(t);
+    d.rebuild(t);
+    for (int i = 0; i < 100; i++, t += 0.05) {
+      d.update(t);
+      for (int k = 0; k < 4; k++) checkBounds(k, d.col[k].pose(t), t);
+    }
+  }
+  if (fails) { printf("%d checks FAILED\n", fails); return 1; }
+  printf("all checks passed\n");
+
+  // screenshots + frames for the 09:59 -> 10:00 change
+  Header h;
+  h.online = h.synced = true;
+  strcpy(h.date, "Sun 27 Dec 2026");
+  const long long ten = day + 10 * 3600;
+  Director d;
+  for (double t = ten - 100; t < ten - 30; t += 0.1) d.update(t);
+  int n = 0;
+  for (double t = ten - 16; t < ten + 3; t += 1.0 / 20) {
+    d.update(t);
+    Pose p[4];
+    for (int i = 0; i < 4; i++) p[i] = d.col[i].pose(t);
+    char f[64];
+    snprintf(f, sizeof f, "out/f%04d.ppm", n++);
+    save(f, p, h, t);
+  }
+  return 0;
+}

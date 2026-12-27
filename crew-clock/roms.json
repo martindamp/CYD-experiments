@@ -1,0 +1,8 @@
+{
+  "id": "crew-clock",
+  "title": "Crew Clock",
+  "summary": "A clock where four tiny workers climb ladders and rebuild the digits every minute. TFT_eSPI 80 MHz.",
+  "roms": [
+    { "id": "clock", "env": "clock", "name": "Crew Clock", "desc": "Animated worker clock, Danish time" }
+  ]
+}

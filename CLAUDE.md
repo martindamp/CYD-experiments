@@ -55,3 +55,11 @@ One folder per experiment; everything (code, comments, UI) in English.
 - `tools/sim/render.sh` syntax-checks `net.cpp` + `main.cpp` against the mocks, then runs
   `portfolio.cpp` + `ui.cpp` against `tools/sim/fixtures/*.json` -> `docs/*.png`.
 - `src/canvas.h` / `src/font5x7.h` are copies of animation-experiment's; keep fixes in sync.
+
+## crew-clock
+- Single env `clock`, same TFT_eSPI 80 MHz + 320x40 DMA strips as space-game.
+- `src/crew.cpp` = planner + rendering, hardware-free. One worker per digit column; nothing of a
+  column may be drawn outside `COL_X +- COL_HALF` (this is why workers can never overlap).
+- `Director` starts each change early enough that the wall is correct at second 00.
+- `tools/sim/render.sh` checks all 1440 minute changes + both DST switches and writes `docs/`.
+- `src/net.cpp` = Improv + NTP (`TZ_RULE` in `board.h`) + OTA. Use `configTzTime`, never `configTime`.

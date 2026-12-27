@@ -1,0 +1,26 @@
+# Crew Clock
+
+Four tiny workers climb ladders and rebuild a seven-segment clock every minute on the CYD
+(ESP32-2432S028R). Bars are moved from where they are no longer needed to where they are,
+fetched from the floor hatch when more are needed, and dropped back when there are too many.
+
+![09:59 -> 10:00](docs/change.gif)
+
+- **One worker per digit.** Worker, ladder and bar never leave their column, so they cannot overlap.
+- **On time.** Work starts early enough (at most about 19 s) that the new digits are up at :00.
+- **Danish time** with daylight saving (`TZ_RULE` in `src/board.h`).
+- **Wi-Fi** is set in the web flasher (Improv). **Updates** over the air: tap UPDATE.
+- **Tap** the clock to rebuild it. The backlight dims 22:00-07:00.
+
+Flash it: <https://martindamp.github.io/CYD-experiments/crew-clock/>
+
+## Test on a PC
+
+`tools/sim/render.sh` (g++, Python 3, Pillow) simulates every minute of a day and both daylight
+saving switches, checks that each change is finished on time and that nothing leaves its column,
+and renders the pictures in `docs/`.
+
+## Credit
+
+The idea comes from [SegmentCrew](https://github.com/pcupit/SegmentCrew) by pcupit (MIT).
+This is a separate implementation.
