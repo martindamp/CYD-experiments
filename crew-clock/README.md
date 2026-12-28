@@ -15,6 +15,8 @@ fetched from the floor hatch when more are needed, and dropped back when there a
 - **On time.** Work starts early enough (at most about 12 s) that the new digits are up at :00.
 - **Danish time** with daylight saving (`TZ_RULE` in `src/board.h`).
 - **Wi-Fi** is set in the web flasher (Improv). **Updates** over the air: tap UPDATE.
+- **Hidden test button:** tap the date (top left) for a fast tour of the animations, day and night;
+  tap again to stop.
 - **Tap** the clock to rebuild it. The backlight dims 22:00-07:00.
 
 Flash it: <https://martindamp.github.io/CYD-experiments/crew-clock/>

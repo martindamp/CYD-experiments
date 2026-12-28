@@ -101,6 +101,31 @@ int main() {
       printf("sun %s %02lld:%02lld\n", sunElevation(t + 60) > -0.83f ? "up" : "down", (t + 60 - day) / 3600, (t + 60 - day) / 60 % 60);
   printf("longest change: %.1f s, minutes with throws: %d\n", worst, minutesWithThrows);
   CHECK(worst < 28, "a change takes too long");
+  // hidden test mode: runs to the end, stays in its columns, can be stopped half way
+  {
+    Director d;
+    Demo demo;
+    demo.start(d, day);
+    double real = 0;
+    bool sawNight = false;
+    for (; demo.active() && real < 300; real += 0.05) {
+      demo.update(d, 0.05);
+      if (!demo.active()) break;
+      sawNight |= demo.sky().day == 0;
+      for (int k = 0; k < 4; k++) checkBounds(k, d.col[k].pose(demo.clock()), demo.clock());
+      CHECK(!d.team.overflowed(), "test tour overflows");
+    }
+    printf("test tour: %.0f s\n", real);
+    CHECK(!demo.active() && sawNight, "test tour did not finish");
+    demo.start(d, day);
+    for (int i = 0; i < 100; i++) demo.update(d, 0.05);
+    demo.stop(d);
+    CHECK(!d.busy(), "stop left workers busy");
+    uint8_t want[4];
+    Director::faceAt(day + 36610, want);
+    for (double t = day + 36610; t < day + 36650; t += 0.05) d.update(t);
+    for (int k = 0; k < 4; k++) CHECK(d.col[k].mask() == want[k], "real time not restored col %d", k);
+  }
   if (fails) { printf("%d checks FAILED\n", fails); return 1; }
   printf("all checks passed\n");
 

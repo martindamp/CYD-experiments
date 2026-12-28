@@ -134,6 +134,13 @@ Pose Column::pose(double now) {
   return p;
 }
 
+void Column::abort(double now) {
+  if (!running) return;
+  uint8_t shown = pose(now).mask;
+  wall = shown;
+  running = false;
+}
+
 // ---------------------------------------------------------------- the team
 // `from` holds a bar (as `held`). It is thrown neighbour by neighbour until `to` has it flat.
 void Team::pass(int from, int to, Hold held) {
@@ -297,6 +304,11 @@ bool Director::busy() const {
   return false;
 }
 
+void Director::abort(double now) {
+  for (int i = 0; i < COLUMNS; i++) col[i].abort(now);
+  prepared = false;
+}
+
 void Director::update(double now) {
   for (int i = 0; i < COLUMNS; i++) col[i].pose(now);   // retire finished plans
   if (busy()) return;
@@ -332,6 +344,53 @@ void Director::rebuild(double now) {
   team.plan(blank);
   team.start(now);
   prepared = false;
+}
+
+// ---------------------------------------------------------------- hidden test mode
+namespace {
+// HHMM shown one after the other; -1 = take everything down. The second half is at night.
+constexpr int16_t TOUR[] = {-1, 959, 1000, 1001, 1002, -1, 1959, 2000, 2359, 0};
+constexpr int TOUR_STEPS = sizeof(TOUR) / sizeof(TOUR[0]);
+constexpr int TOUR_NIGHT = 5;
+}  // namespace
+
+void Demo::start(Director& d, double now) {
+  d.abort(now);
+  step = 0;
+  t = 0;
+  pause = 0;
+}
+
+void Demo::stop(Director& d) {
+  if (!active()) return;
+  d.abort(t);
+  step = -1;                                  // the director then builds the real time again
+}
+
+Sky Demo::sky() const {
+  Sky s;
+  s.day = step < TOUR_NIGHT ? 1 : 0;
+  return s;
+}
+
+void Demo::update(Director& d, double dt) {
+  if (!active()) return;
+  t += dt * SPEED;
+  for (int i = 0; i < COLUMNS; i++) d.col[i].pose(t);
+  if (d.busy()) return;
+  pause += (float)(dt * SPEED);
+  if (pause < 1.5f) return;                   // show the result for a moment
+  pause = 0;
+  if (step >= TOUR_STEPS) { step = -1; return; }
+  int v = TOUR[step];
+  uint8_t face[COLUMNS] = {0};
+  if (v >= 0) {
+    const int digit[COLUMNS] = {v / 1000, v / 100 % 10, v / 10 % 10, v % 10};
+    for (int i = 0; i < COLUMNS; i++) face[i] = digitMask(digit[i]);
+  }
+  d.team.plan(face);
+  d.team.start(t);
+  step++;
 }
 
 // ---------------------------------------------------------------- rendering

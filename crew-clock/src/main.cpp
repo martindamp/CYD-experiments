@@ -21,6 +21,7 @@ static SPIClass            touchSPI(VSPI);
 static XPT2046_Touchscreen touch(XPT2046_CS, XPT2046_IRQ);
 static Director            director;
 static Header              header;
+static Demo                demo;
 static uint32_t            statusSince = 0;
 
 static uint16_t stripBuf[2][SCR_W * STRIP_H];   // static = DMA capable
@@ -32,13 +33,19 @@ static double nowSeconds() {
 }
 
 static void renderFrame() {
-  double now = nowSeconds();
+  double now = demo.active() ? demo.clock() : nowSeconds();
   double anim = millis() / 1000.0;              // blinking/walking, independent of NTP
+  Header shown = header;
+  if (demo.active()) {                          // made-up time: say so on screen
+    shown.sky = demo.sky();
+    shown.synced = true;
+    strlcpy(shown.status, "TEST", sizeof shown.status);
+  }
   Pose pose[COLUMNS];
   for (int i = 0; i < COLUMNS; i++) pose[i] = director.col[i].pose(now);
   for (int y = 0, k = 0; y < SCR_H; y += STRIP_H, k ^= 1) {
     Canvas c; c.attach(stripBuf[k], 0, y, SCR_W, STRIP_H);
-    drawScene(c, pose, header, anim);
+    drawScene(c, pose, shown, anim);
     tft.pushImageDMA(0, y, SCR_W, STRIP_H, stripBuf[k]);
   }
 }
@@ -92,8 +99,15 @@ void loop() {
   int x, y;
   if (touchedNow(x, y)) {
     if (!wasDown) {
-      if (x > 250 && y < 45) netCheckAndUpdate(FW_VERSION_SEM);
-      else if (header.synced) director.rebuild(now);
+      if (x < 110 && y < 45) {                  // invisible test button on the date
+        if (demo.active()) demo.stop(director);
+        else demo.start(director, now);
+      } else if (x > 250 && y < 45) {
+        demo.stop(director);
+        netCheckAndUpdate(FW_VERSION_SEM);
+      } else if (header.synced && !demo.active()) {
+        director.rebuild(now);
+      }
     }
     wasDown = true;
     lastTouch = millis();
@@ -101,7 +115,11 @@ void loop() {
     wasDown = false;
   }
 
-  if (header.synced) director.update(nowSeconds());
+  static uint32_t lastFrame = millis();
+  uint32_t ms = millis();
+  if (demo.active()) demo.update(director, (ms - lastFrame) / 1000.0);
+  else if (header.synced) director.update(nowSeconds());
+  lastFrame = ms;
 
   if (millis() - lastSecond >= 1000) {
     lastSecond = millis();

@@ -40,6 +40,7 @@ public:
   Pose pose(double now);                     // also finishes the plan when it is over
   bool busy() const { return running; }
   uint8_t mask() const { return wall; }
+  void abort(double now);                    // stop where we are, keep what is on the wall
 
 private:
   friend class Team;
@@ -80,6 +81,7 @@ public:
   void update(double now);                   // now = Unix time with fraction
   void rebuild(double now);                  // tap: take the digits down and build them again
   bool busy() const;
+  void abort(double now);
   Column col[COLUMNS];
   Team team;
   static void faceAt(long long epoch, uint8_t out[COLUMNS]);
@@ -87,6 +89,23 @@ public:
 private:
   bool prepared = false;                     // a plan for the next minute is waiting
   uint8_t preparedFor[COLUMNS] = {0};
+};
+
+// Hidden test mode: a fast tour of the animations with made-up times, day then night.
+class Demo {
+public:
+  static constexpr float SPEED = 3.0f;
+  bool active() const { return step >= 0; }
+  void start(Director& d, double now);
+  void stop(Director& d);
+  void update(Director& d, double dt);       // dt = real seconds since the last call
+  double clock() const { return t; }         // use this instead of `now` for Column::pose()
+  Sky sky() const;
+
+private:
+  int step = -1;
+  double t = 0;
+  float pause = 0;
 };
 
 struct Header {
