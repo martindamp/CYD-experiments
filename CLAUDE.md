@@ -67,3 +67,4 @@ One folder per experiment; everything (code, comments, UI) in English.
 - `Director` starts each change early enough that the wall is correct at second 00.
 - `tools/sim/render.sh` checks all 1440 minute changes + both DST switches and writes `docs/`.
 - `src/net.cpp` = Improv + NTP (`TZ_RULE` in `board.h`) + OTA. Use `configTzTime`, never `configTime`.
+- `case/` = 3D-printed case; `crew-clock-case.sc` (SolidCraft) is the source, re-export the 3MF/STL/STEP after changes.
