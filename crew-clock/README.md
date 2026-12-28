@@ -27,6 +27,12 @@ fetched from the floor hatch when more are needed, and dropped back when there a
 
 Flash it: <https://martindamp.github.io/CYD-experiments/crew-clock/>
 
+## Case
+
+A 3D-printable bedside case with room for a speaker is in [`case/`](case/).
+
+![Case](case/preview.png)
+
 ## Test on a PC
 
 `tools/sim/render.sh` (g++, Python 3, Pillow) simulates every minute of a day and both daylight
