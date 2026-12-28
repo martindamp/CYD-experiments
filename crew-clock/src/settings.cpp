@@ -24,6 +24,11 @@ void Settings::sanitize() {
   if (theme > THEME_NIGHT) theme = THEME_AUTO;
   if (color > COLOR_VIVID) color = COLOR_NORMAL;
   flip = flip ? 1 : 0;
+  alarmOn = alarmOn ? 1 : 0;
+  sound = sound ? 1 : 0;
+  if (alarmHour > 23) alarmHour = 7;
+  if (alarmMin > 59) alarmMin = 0;
+  if (alarmDays > DAYS_ONCE) alarmDays = DAYS_ALL;
 }
 
 uint8_t backlightDuty(int level) {
@@ -40,6 +45,7 @@ bool isDimmed(const Settings& s, int hour, float daylight) {
 void drawSettings(Canvas& c, const Settings& s, const char* info) {
   c.clear(rgbBE(14, 22, 42));
   c.text(8, 6, "SETTINGS", rgbBE(255, 210, 90), 2);
+  button(c, 242, 1, 70, "ALARM", rgbBE(150, 90, 30));
   for (int r = 0; r < ROWS; r++) {
     int y = ROW_Y + r * ROW_H;
     c.hline(0, y, SCR_W, rgbBE(36, 50, 84));
@@ -71,7 +77,8 @@ SettingsAction tapSettings(Settings& s, int x, int y) {
     if (x > 230) return ACT_DONE;
     return ACT_NONE;
   }
-  if (y < ROW_Y || x < BTN_X - 10) return ACT_NONE;
+  if (y < ROW_Y) return x > 230 ? ACT_ALARM : ACT_NONE;
+  if (x < BTN_X - 10) return ACT_NONE;
   int r = (y - ROW_Y) / ROW_H;
   if (r >= ROWS) return ACT_NONE;
   if (r < 2) {
@@ -86,6 +93,88 @@ SettingsAction tapSettings(Settings& s, int x, int y) {
   if (r == 4) s.color = (s.color + 1) % 3;
   if (r == 5) s.flip = !s.flip;
   return ACT_CHANGED;
+}
+
+bool Alarm::update(Settings& s, long long epoch, const struct tm& t) {
+  if (on && epoch - since >= GIVE_UP_S) stop();           // nobody home
+  if (snoozeAt && epoch >= snoozeAt) {
+    snoozeAt = 0;
+    since = epoch;
+    on = true;
+  }
+  if (!s.alarmOn || t.tm_hour != s.alarmHour || t.tm_min != s.alarmMin || epoch / 60 == firedMinute)
+    return false;
+  bool weekend = t.tm_wday == 0 || t.tm_wday == 6;
+  if ((s.alarmDays == DAYS_WEEK && weekend) || (s.alarmDays == DAYS_WEEKEND && !weekend)) return false;
+  firedMinute = epoch / 60;
+  since = epoch;
+  snoozeAt = 0;
+  on = true;
+  if (s.alarmDays != DAYS_ONCE) return false;
+  s.alarmOn = 0;
+  return true;
+}
+
+void drawAlarmSettings(Canvas& c, const Settings& s) {
+  static const char* const NAME[] = {"Alarm", "Hour", "Minute", "Repeat", "Sound (speaker)"};
+  static const char* const DAYS[] = {"Every day", "Monday - Friday", "Saturday + Sunday", "Once"};
+  c.clear(rgbBE(14, 22, 42));
+  c.text(8, 6, "ALARM", rgbBE(255, 210, 90), 2);
+  for (int r = 0; r < 5; r++) {
+    int y = ROW_Y + r * ROW_H;
+    c.hline(0, y, SCR_W, rgbBE(36, 50, 84));
+    c.text(8, y + 11, NAME[r], rgbBE(200, 212, 240));
+    if (r == 1 || r == 2) {
+      char v[4];
+      snprintf(v, sizeof v, "%02d", r == 1 ? s.alarmHour : s.alarmMin);
+      button(c, BTN_X, y + 2, STEP_W, "-", rgbBE(40, 62, 110));
+      button(c, BTN_X + BTN_W - STEP_W, y + 2, STEP_W, "+", rgbBE(40, 62, 110));
+      c.text(BTN_X + BTN_W / 2 - 12, y + 7, v, rgbBE(255, 255, 255), 2);
+    } else {
+      const char* v = r == 0 ? (s.alarmOn ? "ON" : "OFF") : r == 3 ? DAYS[s.alarmDays]
+                    : (s.sound ? "Beep" : "Off");
+      button(c, BTN_X, y + 2, BTN_W, v,
+             r == 0 && s.alarmOn ? rgbBE(40, 120, 70) : rgbBE(40, 62, 110));
+    }
+  }
+  c.text(8, ROW_Y + 5 * ROW_H + 12, "Hold - or + to run through the numbers", rgbBE(140, 160, 200));
+  button(c, 8, FOOT_Y, 70, "TEST", rgbBE(40, 62, 110));
+  button(c, 242, FOOT_Y, 70, "BACK", rgbBE(40, 120, 70));
+}
+
+SettingsAction tapAlarmSettings(Settings& s, int x, int y) {
+  if (y >= FOOT_Y - 2) return x < 90 ? ACT_TEST : x > 230 ? ACT_BACK : ACT_NONE;
+  if (y < ROW_Y || x < BTN_X - 10) return ACT_NONE;
+  int r = (y - ROW_Y) / ROW_H;
+  if (r == 0) s.alarmOn = !s.alarmOn;
+  else if (r == 1 || r == 2) {
+    int step = x < BTN_X + STEP_W + 8 ? -1 : x > BTN_X + BTN_W - STEP_W - 8 ? 1 : 0;
+    if (!step) return ACT_NONE;
+    if (r == 1) s.alarmHour = (s.alarmHour + 24 + step) % 24;
+    else s.alarmMin = (s.alarmMin + 60 + step) % 60;
+    s.alarmOn = 1;                               // setting a time arms the alarm
+  } else if (r == 3) s.alarmDays = (s.alarmDays + 1) % 4;
+  else if (r == 4) s.sound = !s.sound;
+  else return ACT_NONE;
+  return ACT_CHANGED;
+}
+
+void drawRinging(Canvas& c, const char* hhmm, bool flash) {
+  c.clear(flash ? rgbBE(255, 255, 255) : rgbBE(190, 30, 20));
+  uint16_t ink = flash ? rgbBE(190, 30, 20) : rgbBE(255, 255, 255);
+  c.text(160 - Canvas::textW("ALARM", 3) / 2, 24, "ALARM", ink, 3);
+  c.text(160 - Canvas::textW(hhmm, 8) / 2, 70, hhmm, ink, 8);
+  const uint16_t btn = rgbBE(14, 22, 42), white = rgbBE(255, 255, 255);
+  c.fillRect(10, 165, 145, 65, btn);
+  c.fillRect(165, 165, 145, 65, btn);
+  c.text(82 - Canvas::textW("SNOOZE", 2) / 2, 182, "SNOOZE", white, 2);
+  c.text(82 - Canvas::textW("9 min", 1) / 2, 208, "9 min", white);
+  c.text(237 - Canvas::textW("STOP", 3) / 2, 186, "STOP", white, 3);
+}
+
+SettingsAction tapRinging(int x, int y) {
+  if (y < 150) return ACT_NONE;                  // only the buttons, not a stray touch
+  return x < 160 ? ACT_SNOOZE : ACT_STOP;
 }
 
 void colorFilter(uint16_t* buf, int n, uint8_t mode) {

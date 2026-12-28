@@ -535,6 +535,13 @@ void drawScene(Canvas& c, const Pose pose[COLUMNS], const Header& h, double now)
   }
   const uint16_t ink = daytime ? rgbBE(15, 40, 80) : rgbBE(190, 200, 225);
   c.text(6, 5, h.date, ink);
+  if (h.alarm[0]) {                               // small bell + alarm time
+    c.fillCircle(105, 7, 3, ink);
+    c.fillRect(102, 7, 7, 4, ink);
+    c.fillRect(100, 11, 11, 1, ink);
+    c.fillRect(104, 13, 3, 2, ink);
+    c.text(115, 5, h.alarm, ink);
+  }
   c.fillCircle(284, 10, 3, h.online ? rgbBE(60, 220, 110) : rgbBE(110, 110, 120));
   gear(c, 306, 10, ink);
   if (h.status[0]) {

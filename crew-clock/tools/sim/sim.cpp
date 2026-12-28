@@ -144,6 +144,37 @@ int main() {
     colorFilter(px, 2, COLOR_SOFT);
     CHECK(px[1] == 0 && swap16(px[0]) == 0xFFFF, "filter keeps black and white");
   }
+  // alarm: page, ringing, weekdays, snooze, one-time
+  {
+    Settings s;
+    CHECK(tapSettings(s, 270, 10) == ACT_ALARM, "alarm button");
+    CHECK(tapAlarmSettings(s, 170, 73) == ACT_CHANGED && s.alarmHour == 6 && s.alarmOn, "hour -");
+    CHECK(tapAlarmSettings(s, 300, 103) == ACT_CHANGED && s.alarmMin == 1, "minute +");
+    auto at = [&](Alarm& a, long long e) { time_t t = (time_t)e; struct tm l; localtime_r(&t, &l); return a.update(s, e, l); };
+    const long long sun = day + 6 * 3600 + 60, mon = sun + 86400;   // 27 Dec 2026 is a Sunday
+    s.alarmDays = DAYS_WEEK;
+    Alarm a;
+    at(a, sun);
+    CHECK(!a.ringing(), "weekday alarm on a Sunday");
+    at(a, mon - 1);
+    CHECK(!a.ringing(), "early");
+    at(a, mon);
+    CHECK(a.ringing(), "did not ring");
+    a.snooze(mon + 5);
+    at(a, mon + 20);
+    CHECK(!a.ringing(), "snooze ignored / refired");
+    at(a, mon + 5 + Alarm::SNOOZE_S);
+    CHECK(a.ringing(), "no ring after snooze");
+    a.stop();
+    at(a, mon + 40);
+    CHECK(!a.ringing(), "rang again after stop");
+    at(a, mon + 86400);
+    at(a, mon + 86400 + Alarm::GIVE_UP_S);
+    CHECK(!a.ringing(), "never gives up");
+    s.alarmDays = DAYS_ONCE;
+    CHECK(at(a, mon + 2 * 86400) && a.ringing() && !s.alarmOn, "one-time alarm");
+    CHECK(tapRinging(80, 60) == ACT_NONE && tapRinging(80, 200) == ACT_SNOOZE && tapRinging(240, 200) == ACT_STOP, "ring buttons");
+  }
   if (fails) { printf("%d checks FAILED\n", fails); return 1; }
   printf("all checks passed\n");
 
@@ -186,6 +217,23 @@ int main() {
       fwrite(rgb, 1, 3, f);
     }
     fclose(f);
+  }
+  {
+    Settings s;
+    s.alarmOn = 1;
+    static uint16_t full[SCR_W * SCR_H];
+    Canvas c; c.attach(full, 0, 0, SCR_W, SCR_H);
+    for (int k = 0; k < 2; k++) {
+      if (k) drawRinging(c, "07:00", false); else drawAlarmSettings(c, s);
+      FILE* f = fopen(k ? "out/ringing.ppm" : "out/alarm.ppm", "wb");
+      fprintf(f, "P6\n%d %d\n255\n", SCR_W, SCR_H);
+      for (uint16_t be : full) {
+        uint16_t v = swap16(be);
+        uint8_t rgb[3] = {(uint8_t)((v >> 11) << 3), (uint8_t)(((v >> 5) & 63) << 2), (uint8_t)((v & 31) << 3)};
+        fwrite(rgb, 1, 3, f);
+      }
+      fclose(f);
+    }
   }
   // the 09:59 -> 10:00 change by day
   {

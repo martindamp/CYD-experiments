@@ -111,6 +111,7 @@ private:
 struct Header {
   char date[20] = "";
   char status[40] = "";
+  char alarm[6] = "";                         // "07:00" when the alarm is armed
   bool online = false, synced = false;
   Sky sky;
 };

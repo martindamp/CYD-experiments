@@ -26,7 +26,9 @@ static Header              header;
 static Demo                demo;
 static uint32_t            statusSince = 0;
 static Settings            settings;
-static bool                inSettings = false;
+enum Screen : uint8_t { CLOCK, SETTINGS, ALARM };
+static Screen              screen = CLOCK;
+static Alarm               alarmClock;
 static uint32_t            settingsTouched = 0, previewUntil = 0;
 static int                 previewLevel = 0;
 
@@ -63,7 +65,9 @@ static void applyRotation() {
 
 static void applyBacklight() {
   int level = settings.brightDay;
-  if (previewUntil && (int32_t)(previewUntil - millis()) > 0) {
+  if (alarmClock.ringing()) {
+    level = 10;
+  } else if (previewUntil && (int32_t)(previewUntil - millis()) > 0) {
     level = previewLevel;                       // show the level being adjusted
   } else {
     previewUntil = 0;
@@ -95,11 +99,39 @@ static void renderSettings() {
   }
 }
 
+static void renderAlarm() {
+  char hhmm[6] = "--:--";
+  time_t t = (time_t)nowSeconds();
+  struct tm l;
+  localtime_r(&t, &l);
+  if (t > 1700000000) strftime(hhmm, sizeof hhmm, "%H:%M", &l);
+  bool flash = (millis() / 500) & 1;            // one flash per second
+  for (int y = 0, k = 0; y < SCR_H; y += STRIP_H, k ^= 1) {
+    Canvas c; c.attach(stripBuf[k], 0, y, SCR_W, STRIP_H);
+    if (alarmClock.ringing()) drawRinging(c, hhmm, flash);
+    else drawAlarmSettings(c, settings);
+    pushStrip(y, stripBuf[k]);
+  }
+}
+
+// Two beeps a second on the speaker connector while ringing (silent without a speaker).
+static void soundAlarm() {
+  static bool beeping = false;
+  bool want = alarmClock.ringing() && settings.sound && (millis() % 1000) % 250 < 125 &&
+              millis() % 1000 < 500;
+  if (want == beeping) return;
+  beeping = want;
+  ledcWriteTone(2, want ? 2000 : 0);
+}
+
 static void renderFrame() {
-  if (inSettings) { renderSettings(); return; }
+  if (alarmClock.ringing() || screen == ALARM) { renderAlarm(); return; }
+  if (screen == SETTINGS) { renderSettings(); return; }
   double now = demo.active() ? demo.clock() : nowSeconds();
   double anim = millis() / 1000.0;              // blinking/walking, independent of NTP
   Header shown = header;
+  if (settings.alarmOn)
+    snprintf(shown.alarm, sizeof shown.alarm, "%02d:%02d", settings.alarmHour, settings.alarmMin);
   if (demo.active()) {                          // made-up time: say so on screen
     shown.sky = demo.sky();
     shown.synced = true;
@@ -149,6 +181,9 @@ void setup() {
   ledcSetup(0, 5000, 8);                        // backlight PWM (after tft.init)
   ledcAttachPin(BL_PIN, 0);
   ledcWrite(0, backlightDuty(settings.brightDay));
+  ledcSetup(2, 2000, 8);                        // channel 2 = own timer, not the backlight's
+  ledcAttachPin(SPEAKER_PIN, 2);
+  ledcWrite(2, 0);
 
   touchSPI.begin(XPT2046_CLK, XPT2046_MISO, XPT2046_MOSI, XPT2046_CS);
   touch.begin(touchSPI);
@@ -167,16 +202,25 @@ void loop() {
   header.synced = now > 1700000000;
   header.online = netOnline();
 
+  static uint32_t downSince = 0, lastRepeat = 0;
   int x, y;
   if (touchedNow(x, y)) {
     if (!wasDown) {
-      if (inSettings) {
-        settingsTouched = millis();
+      downSince = lastRepeat = millis();
+      settingsTouched = millis();
+      if (alarmClock.ringing()) {
+        SettingsAction act = tapRinging(x, y);
+        if (act == ACT_STOP) alarmClock.stop();
+        if (act == ACT_SNOOZE) alarmClock.snooze((long long)now);
+        if (act != ACT_NONE) applyBacklight();
+      } else if (screen == SETTINGS) {
         SettingsAction act = tapSettings(settings, x, y);
         if (act == ACT_DONE) {
-          inSettings = false;
+          screen = CLOCK;
           previewUntil = 0;
           saveSettings();
+        } else if (act == ACT_ALARM) {
+          screen = ALARM;
         } else if (act == ACT_UPDATE) {
           saveSettings();                       // an update reboots
           netCheckAndUpdate(FW_VERSION_SEM);
@@ -187,16 +231,24 @@ void loop() {
           applyRotation();
         }
         applyBacklight();
+      } else if (screen == ALARM) {
+        SettingsAction act = tapAlarmSettings(settings, x, y);
+        if (act == ACT_BACK) { screen = SETTINGS; saveSettings(); }
+        if (act == ACT_TEST) { alarmClock.test((long long)now); applyBacklight(); }
       } else if (x > 260 && y < 45) {           // gear
         demo.stop(director);
-        inSettings = true;
-        settingsTouched = millis();
+        screen = SETTINGS;
       } else if (x < 110 && y < 45) {           // invisible test button on the date
         if (demo.active()) demo.stop(director);
         else demo.start(director, now);
       } else if (header.synced && !demo.active()) {
         director.rebuild(now);
       }
+    } else if (screen == ALARM && !alarmClock.ringing() && y > 55 && y < 120 &&
+               millis() - downSince > 500 && millis() - lastRepeat > 120) {
+      lastRepeat = millis();                    // hold - / + on hour and minute
+      settingsTouched = millis();
+      tapAlarmSettings(settings, x, y);
     }
     wasDown = true;
     lastTouch = millis();
@@ -204,14 +256,27 @@ void loop() {
     wasDown = false;
   }
 
+  if (header.synced) {
+    time_t t = (time_t)now;
+    struct tm l;
+    localtime_r(&t, &l);
+    bool wasRinging = alarmClock.ringing();
+    if (alarmClock.update(settings, (long long)t, l)) saveSettings();   // one-time alarm is used up
+    if (alarmClock.ringing() != wasRinging) {
+      demo.stop(director);
+      applyBacklight();
+    }
+  }
+  soundAlarm();
+
   static uint32_t lastFrame = millis();
   uint32_t ms = millis();
   if (demo.active()) demo.update(director, (ms - lastFrame) / 1000.0);
   else if (header.synced) director.update(nowSeconds());
   lastFrame = ms;
 
-  if (inSettings && millis() - settingsTouched > 60000) {   // forgotten: back to the clock
-    inSettings = false;
+  if (screen != CLOCK && millis() - settingsTouched > 60000) {   // forgotten: back to the clock
+    screen = CLOCK;
     saveSettings();
   }
   if (previewUntil && (int32_t)(millis() - previewUntil) >= 0) applyBacklight();
