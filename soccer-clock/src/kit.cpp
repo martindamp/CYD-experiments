@@ -27,31 +27,39 @@ Rgb inkOn(Rgb bg, Rgb wish) {
   return lum(bg) > 120 ? Rgb{20, 20, 25} : Rgb{255, 255, 255};
 }
 
-void fontText(const char* s, char* out, int len) {
+// Upper case. Letters the font does not have become the nearest plain letter.
+void fontText(const char* s, char* out, int len, bool upper) {
   int n = 0;
+  auto put = [&](const char* t) { while (*t && n < len - 1) out[n++] = *t++; };
   while (*s && n < len - 1) {
-    uint8_t c = (uint8_t)*s++;
-    if (c >= 'a' && c <= 'z') c -= 32;
-    if (c >= 0x80) {
-      uint8_t d = 0;
-      if ((c & 0xC0) == 0xC0) {
-        d = (uint8_t)*s;
-        while (((uint8_t)*s & 0xC0) == 0x80) s++;
-      }
-      if (c != 0xC3) { out[n++] = '?'; continue; }
-      if (d >= 0xA0) d -= 0x20;                // lower case -> upper case
-      switch (d) {
-        case 0x86: c = 0x92; break;            // AE
-        case 0x98: c = 'O'; break;             // O with a slash is not in the font
-        case 0x85: c = 0x8F; break;            // A with a ring
-        case 0x84: c = 0x8E; break;
-        case 0x96: c = 0x99; break;
-        case 0x9C: c = 0x9A; break;
-        case 0x89: c = 0x90; break;
-        default: c = '?';
-      }
+    uint32_t c = (uint8_t)*s++;
+    if (c >= 0x80) {                           // decode UTF-8
+      int more = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : 0;
+      c &= 0x3F >> more;
+      if (!more) continue;
+      for (; more && ((uint8_t)*s & 0xC0) == 0x80; more--) c = c << 6 | ((uint8_t)*s++ & 0x3F);
+      if (more) continue;                      // cut in the middle
     }
-    out[n++] = (char)c;
+    if (upper && c >= 'a' && c <= 'z') c -= 32;
+    if (c < 0x80) { out[n++] = (char)c; continue; }
+    if (c >= 0xE0 && c <= 0xFE && c != 0xF7) c -= 0x20;
+    if (c >= 0xC0 && c <= 0xDF) {
+      static const char* const LATIN[32] = {
+        "A", "A", "A", "A", "\x8E", "\x8F", "\x92", "C", "E", "\x90", "E", "E", "I", "I", "I", "I",
+        "D", "N", "O", "O", "O", "O", "\x99", "x", "\x9D", "U", "U", "U", "\x9A", "Y", "TH", "SS"};
+      put(LATIN[c - 0xC0]);
+    } else if (c >= 0x100 && c <= 0x17F) {     // Polish, Czech, Turkish, Croatian...
+      static const char EXT[] = "AAAAAACCCCCCCCDDDDEEEEEEEEEEGGGGGGGGHHHHIIIIIIIIIIIIJJKKKLLLLLLLLLLNNNNNNNNN"
+                                "OOOOOOOORRRRRRSSSSSSSSTTTTTTUUUUUUUUUUUUWWYYYZZZZZZS";
+      char t[2] = {EXT[c - 0x100], 0};
+      put(t);
+    } else if (c == 0x2018 || c == 0x2019 || c == 0xB4) put("'");
+    else if (c == 0x201C || c == 0x201D || c == 0x201E || c == 0xAB || c == 0xBB) put("\"");
+    else if (c >= 0x2010 && c <= 0x2015) put("-");
+    else if (c == 0x2026) put("...");
+    else if (c == 0xA0) put(" ");
+    else if (c == 0x20AC) put("EUR");
+    else if (c == 0xA3) put("GBP");
   }
   out[n] = 0;
 }

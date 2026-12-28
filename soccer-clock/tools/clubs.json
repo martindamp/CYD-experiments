@@ -1,0 +1,1686 @@
+{
+ "4340": {
+  "name": "Danish Superliga",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    133895,
+    "AC Horsens"
+   ],
+   [
+    133899,
+    "AGF Aarhus"
+   ],
+   [
+    133893,
+    "Brøndby"
+   ],
+   [
+    133898,
+    "FC Copenhagen"
+   ],
+   [
+    133891,
+    "FC Midtjylland"
+   ],
+   [
+    133890,
+    "FC Nordsjælland"
+   ],
+   [
+    133900,
+    "Lyngby"
+   ],
+   [
+    133889,
+    "Odense BK"
+   ],
+   [
+    133938,
+    "Randers FC"
+   ],
+   [
+    133892,
+    "Silkeborg IF"
+   ],
+   [
+    133897,
+    "Sønderjyske"
+   ],
+   [
+    134307,
+    "Viborg"
+   ]
+  ]
+ },
+ "4683": {
+  "name": "Danish 1st Division",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    133894,
+    "AaB"
+   ],
+   [
+    141777,
+    "Aarhus Fremad"
+   ],
+   [
+    141778,
+    "AB Gladsaxe"
+   ],
+   [
+    133939,
+    "Esbjerg"
+   ],
+   [
+    138451,
+    "Fredericia"
+   ],
+   [
+    141782,
+    "Hillerød"
+   ],
+   [
+    134577,
+    "Hobro"
+   ],
+   [
+    139047,
+    "Hvidovre"
+   ],
+   [
+    139046,
+    "Kolding"
+   ],
+   [
+    133896,
+    "Køge"
+   ],
+   [
+    136188,
+    "Vejle"
+   ],
+   [
+    136189,
+    "Vendsyssel"
+   ]
+  ]
+ },
+ "4632": {
+  "name": "Danish 2nd Division",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    141779,
+    "B.93"
+   ],
+   [
+    138450,
+    "Brabrand"
+   ],
+   [
+    141780,
+    "FA 2000"
+   ],
+   [
+    138453,
+    "Fremad Amager"
+   ],
+   [
+    141781,
+    "Hellerup"
+   ],
+   [
+    141783,
+    "Middelfart"
+   ],
+   [
+    138454,
+    "Nykøbing"
+   ],
+   [
+    139045,
+    "Næstved"
+   ],
+   [
+    138452,
+    "Roskilde"
+   ],
+   [
+    138455,
+    "Skive"
+   ],
+   [
+    138456,
+    "Thisted"
+   ],
+   [
+    143407,
+    "VSK Aarhus"
+   ]
+  ]
+ },
+ "5222": {
+  "name": "Denmark 3 Division",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    148712,
+    "ASA Fodbold"
+   ],
+   [
+    143387,
+    "Brønshøj"
+   ],
+   [
+    143389,
+    "Frem"
+   ],
+   [
+    136023,
+    "Helsingør"
+   ],
+   [
+    143393,
+    "Holbæk B and I"
+   ],
+   [
+    143394,
+    "Holstebro"
+   ],
+   [
+    143425,
+    "Hørsholm-Usserød"
+   ],
+   [
+    143421,
+    "Ishøj"
+   ],
+   [
+    143413,
+    "Næsby"
+   ],
+   [
+    147464,
+    "Ringsted"
+   ],
+   [
+    147460,
+    "Sundby"
+   ],
+   [
+    143408,
+    "Vanløse"
+   ]
+  ]
+ },
+ "5202": {
+  "name": "Denmark A-Liga",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    143498,
+    "AGF Women"
+   ],
+   [
+    156163,
+    "ASA Fodbold Women"
+   ],
+   [
+    143491,
+    "Brøndby Women"
+   ],
+   [
+    156164,
+    "FC Copenhagen Women"
+   ],
+   [
+    143492,
+    "Fortuna Hjørring Women"
+   ],
+   [
+    143494,
+    "KoldingQ"
+   ],
+   [
+    143495,
+    "Køge Women"
+   ],
+   [
+    156162,
+    "Midtjylland Women"
+   ],
+   [
+    143496,
+    "Nordsjælland Women"
+   ],
+   [
+    146468,
+    "Odense Q"
+   ]
+  ]
+ },
+ "4328": {
+  "name": "English Premier League",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    133604,
+    "Arsenal"
+   ],
+   [
+    133601,
+    "Aston Villa"
+   ],
+   [
+    134301,
+    "Bournemouth"
+   ],
+   [
+    134355,
+    "Brentford"
+   ],
+   [
+    133619,
+    "Brighton and Hove Albion"
+   ],
+   [
+    133610,
+    "Chelsea"
+   ],
+   [
+    133625,
+    "Coventry City"
+   ],
+   [
+    133632,
+    "Crystal Palace"
+   ],
+   [
+    133615,
+    "Everton"
+   ],
+   [
+    133600,
+    "Fulham"
+   ],
+   [
+    133617,
+    "Hull City"
+   ],
+   [
+    133622,
+    "Ipswich Town"
+   ],
+   [
+    133635,
+    "Leeds United"
+   ],
+   [
+    133602,
+    "Liverpool"
+   ],
+   [
+    133613,
+    "Manchester City"
+   ],
+   [
+    133612,
+    "Manchester United"
+   ],
+   [
+    134777,
+    "Newcastle United"
+   ],
+   [
+    133720,
+    "Nottingham Forest"
+   ],
+   [
+    133603,
+    "Sunderland"
+   ],
+   [
+    133616,
+    "Tottenham Hotspur"
+   ]
+  ]
+ },
+ "4329": {
+  "name": "English League Championship",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    133597,
+    "Birmingham City"
+   ],
+   [
+    133598,
+    "Blackburn Rovers"
+   ],
+   [
+    133606,
+    "Bolton Wanderers"
+   ],
+   [
+    133621,
+    "Bristol City"
+   ],
+   [
+    133623,
+    "Burnley"
+   ],
+   [
+    133637,
+    "Cardiff City"
+   ],
+   [
+    133851,
+    "Charlton Athletic"
+   ],
+   [
+    133627,
+    "Derby County"
+   ],
+   [
+    135900,
+    "Lincoln City"
+   ],
+   [
+    133628,
+    "Middlesbrough"
+   ],
+   [
+    133634,
+    "Millwall"
+   ],
+   [
+    133608,
+    "Norwich City"
+   ],
+   [
+    133629,
+    "Portsmouth"
+   ],
+   [
+    133809,
+    "Preston North End"
+   ],
+   [
+    133605,
+    "Queens Park Rangers"
+   ],
+   [
+    133811,
+    "Sheffield United"
+   ],
+   [
+    134778,
+    "Southampton"
+   ],
+   [
+    133609,
+    "Stoke City"
+   ],
+   [
+    133614,
+    "Swansea City"
+   ],
+   [
+    133624,
+    "Watford"
+   ],
+   [
+    133611,
+    "West Bromwich Albion"
+   ],
+   [
+    133636,
+    "West Ham United"
+   ],
+   [
+    133599,
+    "Wolverhampton Wanderers"
+   ],
+   [
+    134775,
+    "Wrexham"
+   ]
+  ]
+ },
+ "4396": {
+  "name": "English League 1",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    134241,
+    "AFC Wimbledon"
+   ],
+   [
+    133630,
+    "Barnsley"
+   ],
+   [
+    133618,
+    "Blackpool"
+   ],
+   [
+    134189,
+    "Bradford City"
+   ],
+   [
+    136033,
+    "Bromley"
+   ],
+   [
+    134376,
+    "Burton Albion"
+   ],
+   [
+    134586,
+    "Cambridge United"
+   ],
+   [
+    133620,
+    "Doncaster Rovers"
+   ],
+   [
+    133932,
+    "Huddersfield Town"
+   ],
+   [
+    133626,
+    "Leicester City"
+   ],
+   [
+    134367,
+    "Leyton Orient"
+   ],
+   [
+    133888,
+    "Luton Town"
+   ],
+   [
+    134381,
+    "Mansfield Town"
+   ],
+   [
+    134371,
+    "Milton Keynes Dons"
+   ],
+   [
+    134373,
+    "Notts County"
+   ],
+   [
+    134361,
+    "Oxford United"
+   ],
+   [
+    133631,
+    "Peterborough United"
+   ],
+   [
+    133836,
+    "Plymouth Argyle"
+   ],
+   [
+    133633,
+    "Reading"
+   ],
+   [
+    133837,
+    "Sheffield Wednesday"
+   ],
+   [
+    134378,
+    "Stevenage"
+   ],
+   [
+    134258,
+    "Stockport County"
+   ],
+   [
+    133607,
+    "Wigan Athletic"
+   ],
+   [
+    134382,
+    "Wycombe Wanderers"
+   ]
+  ]
+ },
+ "4397": {
+  "name": "English League 2",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    134368,
+    "Accrington Stanley"
+   ],
+   [
+    134402,
+    "Barnet"
+   ],
+   [
+    134358,
+    "Bristol Rovers"
+   ],
+   [
+    134362,
+    "Cheltenham Town"
+   ],
+   [
+    134366,
+    "Chesterfield"
+   ],
+   [
+    133874,
+    "Colchester United"
+   ],
+   [
+    134363,
+    "Crawley Town"
+   ],
+   [
+    134218,
+    "Crewe Alexandra"
+   ],
+   [
+    134365,
+    "Exeter City"
+   ],
+   [
+    134374,
+    "Fleetwood Town"
+   ],
+   [
+    134230,
+    "Gillingham"
+   ],
+   [
+    134250,
+    "Grimsby Town"
+   ],
+   [
+    134357,
+    "Newport County"
+   ],
+   [
+    134370,
+    "Northampton Town"
+   ],
+   [
+    134185,
+    "Oldham Athletic"
+   ],
+   [
+    134375,
+    "Port Vale"
+   ],
+   [
+    134364,
+    "Rochdale"
+   ],
+   [
+    134231,
+    "Rotherham United"
+   ],
+   [
+    135958,
+    "Salford City"
+   ],
+   [
+    134377,
+    "Shrewsbury Town"
+   ],
+   [
+    134379,
+    "Swindon Town"
+   ],
+   [
+    134267,
+    "Tranmere Rovers"
+   ],
+   [
+    134240,
+    "Walsall"
+   ],
+   [
+    134383,
+    "York City"
+   ]
+  ]
+ },
+ "4331": {
+  "name": "German Bundesliga",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    133652,
+    "Augsburg"
+   ],
+   [
+    133666,
+    "Bayer Leverkusen"
+   ],
+   [
+    133664,
+    "Bayern Munich"
+   ],
+   [
+    133650,
+    "Borussia Dortmund"
+   ],
+   [
+    134779,
+    "Borussia Mönchengladbach"
+   ],
+   [
+    133814,
+    "Eintracht Frankfurt"
+   ],
+   [
+    138411,
+    "Elversberg"
+   ],
+   [
+    133653,
+    "Freiburg"
+   ],
+   [
+    133651,
+    "Hamburg"
+   ],
+   [
+    133657,
+    "Hoffenheim"
+   ],
+   [
+    133654,
+    "Köln"
+   ],
+   [
+    133665,
+    "Mainz"
+   ],
+   [
+    134551,
+    "Paderborn"
+   ],
+   [
+    134695,
+    "RB Leipzig"
+   ],
+   [
+    133661,
+    "Schalke 04"
+   ],
+   [
+    133660,
+    "Stuttgart"
+   ],
+   [
+    134690,
+    "Union Berlin"
+   ],
+   [
+    133662,
+    "Werder Bremen"
+   ]
+  ]
+ },
+ "4399": {
+  "name": "German 2. Bundesliga",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    133852,
+    "Arminia Bielefeld"
+   ],
+   [
+    133839,
+    "Bochum"
+   ],
+   [
+    134693,
+    "Darmstadt"
+   ],
+   [
+    135655,
+    "Dynamo Dresden"
+   ],
+   [
+    134302,
+    "Eintracht Braunschweig"
+   ],
+   [
+    133853,
+    "Energie Cottbus"
+   ],
+   [
+    134099,
+    "Greuther Fürth"
+   ],
+   [
+    133656,
+    "Hannover 96"
+   ],
+   [
+    134696,
+    "Heidenheim"
+   ],
+   [
+    133658,
+    "Hertha"
+   ],
+   [
+    136027,
+    "Holstein Kiel"
+   ],
+   [
+    133663,
+    "Kaiserslautern"
+   ],
+   [
+    135293,
+    "Karlsruhe"
+   ],
+   [
+    136194,
+    "Magdeburg"
+   ],
+   [
+    133659,
+    "Nürnberg"
+   ],
+   [
+    137115,
+    "Osnabrück"
+   ],
+   [
+    133813,
+    "St Pauli"
+   ],
+   [
+    133655,
+    "Wolfsburg"
+   ]
+  ]
+ },
+ "4335": {
+  "name": "Spanish La Liga",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    133727,
+    "Athletic Bilbao"
+   ],
+   [
+    133729,
+    "Atlético Madrid"
+   ],
+   [
+    133739,
+    "Barcelona"
+   ],
+   [
+    133937,
+    "Celta Vigo"
+   ],
+   [
+    134221,
+    "Deportivo Alavés"
+   ],
+   [
+    133816,
+    "Deportivo de A Coruña"
+   ],
+   [
+    134384,
+    "Elche"
+   ],
+   [
+    133734,
+    "Espanyol"
+   ],
+   [
+    133731,
+    "Getafe"
+   ],
+   [
+    133732,
+    "Levante"
+   ],
+   [
+    133736,
+    "Málaga"
+   ],
+   [
+    133730,
+    "Osasuna"
+   ],
+   [
+    133726,
+    "Racing de Santander"
+   ],
+   [
+    133728,
+    "Rayo Vallecano"
+   ],
+   [
+    133722,
+    "Real Betis"
+   ],
+   [
+    133738,
+    "Real Madrid"
+   ],
+   [
+    133724,
+    "Real Sociedad"
+   ],
+   [
+    133735,
+    "Sevilla"
+   ],
+   [
+    133725,
+    "Valencia"
+   ],
+   [
+    133740,
+    "Villarreal"
+   ]
+  ]
+ },
+ "4400": {
+  "name": "Spanish La Liga 2",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    134232,
+    "Albacete"
+   ],
+   [
+    133817,
+    "Almería"
+   ],
+   [
+    138161,
+    "Burgos"
+   ],
+   [
+    138286,
+    "Castellón"
+   ],
+   [
+    137826,
+    "Celta Fortuna"
+   ],
+   [
+    144243,
+    "Ceuta"
+   ],
+   [
+    134222,
+    "Cádiz"
+   ],
+   [
+    134627,
+    "Córdoba"
+   ],
+   [
+    134626,
+    "Eibar"
+   ],
+   [
+    144246,
+    "Eldense"
+   ],
+   [
+    138280,
+    "FC Andorra"
+   ],
+   [
+    134700,
+    "Girona"
+   ],
+   [
+    133721,
+    "Granada"
+   ],
+   [
+    134259,
+    "Las Palmas"
+   ],
+   [
+    134701,
+    "Leganés"
+   ],
+   [
+    133733,
+    "Mallorca"
+   ],
+   [
+    135455,
+    "Real Oviedo"
+   ],
+   [
+    138160,
+    "Real Sociedad B"
+   ],
+   [
+    133841,
+    "Real Valladolid"
+   ],
+   [
+    134704,
+    "Sabadell"
+   ],
+   [
+    133723,
+    "Sporting de Gijón"
+   ],
+   [
+    133840,
+    "Tenerife"
+   ]
+  ]
+ },
+ "4332": {
+  "name": "Italian Serie A",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    133667,
+    "AC Milan"
+   ],
+   [
+    134782,
+    "Atalanta"
+   ],
+   [
+    134781,
+    "Bologna"
+   ],
+   [
+    134783,
+    "Cagliari"
+   ],
+   [
+    134243,
+    "Como"
+   ],
+   [
+    133674,
+    "Fiorentina"
+   ],
+   [
+    133818,
+    "Frosinone"
+   ],
+   [
+    133675,
+    "Genoa"
+   ],
+   [
+    133681,
+    "Inter Milan"
+   ],
+   [
+    133676,
+    "Juventus"
+   ],
+   [
+    133668,
+    "Lazio"
+   ],
+   [
+    133678,
+    "Lecce"
+   ],
+   [
+    134270,
+    "Monza"
+   ],
+   [
+    133670,
+    "Napoli"
+   ],
+   [
+    135728,
+    "Parma"
+   ],
+   [
+    133682,
+    "Roma"
+   ],
+   [
+    133701,
+    "Sassuolo"
+   ],
+   [
+    133687,
+    "Torino"
+   ],
+   [
+    133679,
+    "Udinese"
+   ],
+   [
+    134234,
+    "Venezia"
+   ]
+  ]
+ },
+ "4394": {
+  "name": "Italian Serie B",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    134212,
+    "Arezzo"
+   ],
+   [
+    133686,
+    "Ascoli"
+   ],
+   [
+    133858,
+    "Avellino"
+   ],
+   [
+    134688,
+    "Benevento"
+   ],
+   [
+    134666,
+    "Carrarese"
+   ],
+   [
+    134223,
+    "Catanzaro"
+   ],
+   [
+    133669,
+    "Cesena"
+   ],
+   [
+    134224,
+    "Cremonese"
+   ],
+   [
+    133695,
+    "Empoli"
+   ],
+   [
+    134784,
+    "Hellas Verona"
+   ],
+   [
+    133696,
+    "Juve Stabia"
+   ],
+   [
+    133845,
+    "Mantova"
+   ],
+   [
+    133700,
+    "Modena"
+   ],
+   [
+    135950,
+    "Padova"
+   ],
+   [
+    138166,
+    "Palermo"
+   ],
+   [
+    133859,
+    "Pisa"
+   ],
+   [
+    133683,
+    "Sampdoria"
+   ],
+   [
+    134654,
+    "Südtirol"
+   ],
+   [
+    137255,
+    "Vicenza"
+   ],
+   [
+    134633,
+    "Virtus Entella"
+   ]
+  ]
+ },
+ "4334": {
+  "name": "French Ligue 1",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    134709,
+    "Angers"
+   ],
+   [
+    134788,
+    "Auxerre"
+   ],
+   [
+    133704,
+    "Brest"
+   ],
+   [
+    133862,
+    "Le Havre"
+   ],
+   [
+    133848,
+    "Le Mans"
+   ],
+   [
+    133822,
+    "Lens"
+   ],
+   [
+    133711,
+    "Lille"
+   ],
+   [
+    133715,
+    "Lorient"
+   ],
+   [
+    133713,
+    "Lyon"
+   ],
+   [
+    133707,
+    "Marseille"
+   ],
+   [
+    133823,
+    "Monaco"
+   ],
+   [
+    133712,
+    "Nice"
+   ],
+   [
+    135465,
+    "Paris FC"
+   ],
+   [
+    133714,
+    "Paris Saint-Germain"
+   ],
+   [
+    133719,
+    "Rennes"
+   ],
+   [
+    133882,
+    "Strasbourg"
+   ],
+   [
+    133703,
+    "Toulouse"
+   ],
+   [
+    134789,
+    "Troyes"
+   ]
+  ]
+ },
+ "4401": {
+  "name": "French Ligue 2",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    139928,
+    "Annecy"
+   ],
+   [
+    133849,
+    "Boulogne"
+   ],
+   [
+    134713,
+    "Clermont Foot"
+   ],
+   [
+    133718,
+    "Dijon"
+   ],
+   [
+    138821,
+    "Dunkerque"
+   ],
+   [
+    133847,
+    "Grenoble"
+   ],
+   [
+    134244,
+    "Guingamp"
+   ],
+   [
+    134708,
+    "Laval"
+   ],
+   [
+    133883,
+    "Metz"
+   ],
+   [
+    133709,
+    "Montpellier"
+   ],
+   [
+    133710,
+    "Nancy Lorraine"
+   ],
+   [
+    133861,
+    "Nantes"
+   ],
+   [
+    138309,
+    "Pau"
+   ],
+   [
+    135467,
+    "Red Star"
+   ],
+   [
+    137652,
+    "Rodez"
+   ],
+   [
+    133717,
+    "Saint-Étienne"
+   ],
+   [
+    133708,
+    "Sochaux"
+   ],
+   [
+    133934,
+    "Stade de Reims"
+   ]
+  ]
+ },
+ "4337": {
+  "name": "Dutch Eredivisie",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    133769,
+    "ADO Den Haag"
+   ],
+   [
+    133772,
+    "Ajax"
+   ],
+   [
+    133767,
+    "AZ Alkmaar"
+   ],
+   [
+    134303,
+    "Cambuur"
+   ],
+   [
+    133757,
+    "Excelsior"
+   ],
+   [
+    133758,
+    "Feyenoord"
+   ],
+   [
+    134264,
+    "Fortuna Sittard"
+   ],
+   [
+    134304,
+    "Go Ahead Eagles"
+   ],
+   [
+    133762,
+    "Groningen"
+   ],
+   [
+    133759,
+    "Heerenveen"
+   ],
+   [
+    133760,
+    "NEC Nijmegen"
+   ],
+   [
+    133936,
+    "PEC Zwolle"
+   ],
+   [
+    133768,
+    "PSV Eindhoven"
+   ],
+   [
+    133866,
+    "Sparta Rotterdam"
+   ],
+   [
+    138004,
+    "Telstar"
+   ],
+   [
+    133774,
+    "Twente"
+   ],
+   [
+    133764,
+    "Utrecht"
+   ],
+   [
+    133827,
+    "Willem II"
+   ]
+  ]
+ },
+ "4347": {
+  "name": "Swedish Allsvenskan",
+  "season": "2026",
+  "clubs": [
+   [
+    134011,
+    "AIK"
+   ],
+   [
+    134170,
+    "Brommapojkarna"
+   ],
+   [
+    134728,
+    "Degerfors"
+   ],
+   [
+    134162,
+    "Djurgården"
+   ],
+   [
+    133984,
+    "Elfsborg"
+   ],
+   [
+    134725,
+    "GAIS"
+   ],
+   [
+    134167,
+    "Halmstad"
+   ],
+   [
+    134731,
+    "Hammarby"
+   ],
+   [
+    134160,
+    "Häcken"
+   ],
+   [
+    134161,
+    "IFK Göteborg"
+   ],
+   [
+    134002,
+    "Kalmar"
+   ],
+   [
+    134166,
+    "Malmö"
+   ],
+   [
+    134164,
+    "Mjällby"
+   ],
+   [
+    134724,
+    "Sirius"
+   ],
+   [
+    136832,
+    "Västerås"
+   ],
+   [
+    135668,
+    "Örgryte"
+   ]
+  ]
+ },
+ "4403": {
+  "name": "Swedish Superettan",
+  "season": "2026",
+  "clubs": [
+   [
+    136118,
+    "Brage"
+   ],
+   [
+    134483,
+    "Falkenberg"
+   ],
+   [
+    133951,
+    "Helsingborg"
+   ],
+   [
+    134722,
+    "Landskrona"
+   ],
+   [
+    134719,
+    "Ljungskile"
+   ],
+   [
+    135855,
+    "Norrby"
+   ],
+   [
+    134165,
+    "Norrköping"
+   ],
+   [
+    138270,
+    "Oddevold"
+   ],
+   [
+    138260,
+    "Sandvikens"
+   ],
+   [
+    134729,
+    "Sundsvall"
+   ],
+   [
+    147057,
+    "United Nordic"
+   ],
+   [
+    134730,
+    "Varberg"
+   ],
+   [
+    134726,
+    "Värnamo"
+   ],
+   [
+    134482,
+    "Örebro"
+   ],
+   [
+    134171,
+    "Öster"
+   ],
+   [
+    134732,
+    "Östersund"
+   ]
+  ]
+ },
+ "4358": {
+  "name": "Norwegian Eliteserien",
+  "season": "2026",
+  "clubs": [
+   [
+    133998,
+    "Aalesund"
+   ],
+   [
+    135497,
+    "Bodø/Glimt"
+   ],
+   [
+    134571,
+    "Brann"
+   ],
+   [
+    134749,
+    "Fredrikstad"
+   ],
+   [
+    134753,
+    "Hamarkameratene"
+   ],
+   [
+    135723,
+    "KFUM-Kameratene Oslo"
+   ],
+   [
+    134754,
+    "Kristiansund"
+   ],
+   [
+    134569,
+    "Lillestrøm"
+   ],
+   [
+    133958,
+    "Molde"
+   ],
+   [
+    133990,
+    "Rosenborg"
+   ],
+   [
+    135715,
+    "Sandefjord"
+   ],
+   [
+    134566,
+    "Sarpsborg 08"
+   ],
+   [
+    134568,
+    "Start"
+   ],
+   [
+    133997,
+    "Tromsø"
+   ],
+   [
+    134570,
+    "Viking"
+   ],
+   [
+    134574,
+    "Vålerenga"
+   ]
+  ]
+ },
+ "4338": {
+  "name": "Belgian Pro League",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    133776,
+    "Anderlecht"
+   ],
+   [
+    134245,
+    "Antwerp"
+   ],
+   [
+    133941,
+    "Beveren"
+   ],
+   [
+    133782,
+    "Cercle Brugge"
+   ],
+   [
+    133826,
+    "Charleroi"
+   ],
+   [
+    133789,
+    "Club Brugge"
+   ],
+   [
+    133779,
+    "Genk"
+   ],
+   [
+    133781,
+    "Gent"
+   ],
+   [
+    133783,
+    "Kortrijk"
+   ],
+   [
+    138143,
+    "Lommel"
+   ],
+   [
+    133787,
+    "Mechelen"
+   ],
+   [
+    133775,
+    "Oud-Heverlee Leuven"
+   ],
+   [
+    148488,
+    "RAAL La Louvière"
+   ],
+   [
+    135461,
+    "Sint-Truiden"
+   ],
+   [
+    133778,
+    "Standard Liège"
+   ],
+   [
+    138141,
+    "Union Saint-Gilloise"
+   ],
+   [
+    133790,
+    "Westerlo"
+   ],
+   [
+    133786,
+    "Zulte Waregem"
+   ]
+  ]
+ }
+}

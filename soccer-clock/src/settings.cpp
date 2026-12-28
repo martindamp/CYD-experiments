@@ -46,8 +46,9 @@ bool isDimmed(const Settings& s, int hour, float daylight) {
 void drawSettings(Canvas& c, const Settings& s, const char* info) {
   c.clear(rgbBE(14, 22, 42));
   c.text(8, 6, "SETTINGS", rgbBE(255, 210, 90), 2);
-  button(c, 164, 1, 70, "TEAM", rgbBE(150, 40, 45));
-  button(c, 242, 1, 70, "ALARM", rgbBE(150, 90, 30));
+  button(c, 112, 1, 64, "WI-FI", rgbBE(40, 62, 110));
+  button(c, 180, 1, 64, "TEAM", rgbBE(150, 40, 45));
+  button(c, 248, 1, 64, "ALARM", rgbBE(150, 90, 30));
   for (int r = 0; r < ROWS; r++) {
     int y = ROW_Y + r * ROW_H;
     c.hline(0, y, SCR_W, rgbBE(36, 50, 84));
@@ -79,7 +80,7 @@ SettingsAction tapSettings(Settings& s, int x, int y) {
     if (x > 230) return ACT_DONE;
     return ACT_NONE;
   }
-  if (y < ROW_Y) return x >= 238 ? ACT_ALARM : x > 155 ? ACT_TEAM : ACT_NONE;
+  if (y < ROW_Y) return x >= 246 ? ACT_ALARM : x >= 178 ? ACT_TEAM : x >= 108 ? ACT_WIFI : ACT_NONE;
   if (x < BTN_X - 10) return ACT_NONE;
   int r = (y - ROW_Y) / ROW_H;
   if (r >= ROWS) return ACT_NONE;

@@ -79,6 +79,17 @@ One folder per experiment; everything (code, comments, UI) in English.
 - `src/kit.cpp` = team model, palette, logo drawing. Logo file = 40x40 + 96x96, RGB565 BE + alpha (32448 bytes).
 - `src/web.cpp` = web server on the device (`src/kitpage.h` is the page; the browser scales the logo).
   Changing requests need the header `X-Clock: 1`. Logo in LittleFS, kit + settings in NVS ("soccer").
+- `player()` in `src/kitpage.h` repeats `drawPlayer()` pixel by pixel for the preview: change both together.
+- `src/wifipage.cpp` = Wi-Fi page with keyboard, hardware-free (tested in the simulator); `net.cpp` scans and joins.
+  New credentials are saved only after they worked; `netWifiClose()` goes back to the saved network.
+- Must work for ANY club: nothing may depend on Vejle Boldklub, which is only the default.
+- `src/feed.cpp` = parsers (character by character, no buffer) + board text, hardware-free, tested in the
+  simulator. `src/feednet.cpp` fetches in a task on core 0; the display never waits. Certificates:
+  `tools/gen_certs.py > src/feed_certs.h`.
+- TheSportsDB's free `eventslast` only returns HOME matches, so the last away match is looked up through its
+  round (`roundToCheck`). Limit 30 requests a minute (HTTP 429, wait 35 s).
+- `tools/gen_clubs.py` collects the club menus (`tools/clubs.json` -> `src/clubs.h`). It resumes where it stopped and
+  uses up the request limit of the whole internet connection, so a clock on the same network gets nothing meanwhile.
 - Never commit a real club logo: the repo and the site are public.
 - Unix time + a `float` loses the seconds; keep such sums in `double`.
 - `tools/sim/render.sh` as in crew-clock; `LOGO=/path/logo.bin` draws with an uploaded logo.

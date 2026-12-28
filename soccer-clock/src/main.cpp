@@ -7,6 +7,7 @@
 #include <Preferences.h>
 #include <sys/time.h>
 #include "board.h"
+#include "feednet.h"
 #include "match.h"
 #include "net.h"
 #include "settings.h"
@@ -28,9 +29,11 @@ static Demo                demo;
 static Frame               frame;
 static uint32_t            statusSince = 0;
 static Settings            settings;
-enum Screen : uint8_t { CLOCK, SETTINGS, ALARM, TEAM };
+enum Screen : uint8_t { CLOCK, SETTINGS, ALARM, TEAM, WIFI };
 static Screen              screen = CLOCK;
 static Alarm               alarmClock;
+static WifiPage            wifiPage;
+static bool                wifiPress = false;      // the finger went down on the Wi-Fi page
 static Screen              alarmFrom = SETTINGS;   // where BACK on the alarm page goes
 static uint32_t            settingsTouched = 0, previewUntil = 0;
 static int                 previewLevel = 0;
@@ -113,6 +116,21 @@ static void renderTeam() {
   }
 }
 
+static void renderWifi() {
+  for (int y = 0, k = 0; y < SCR_H; y += STRIP_H, k ^= 1) {
+    Canvas c; c.attach(stripBuf[k], 0, y, SCR_W, STRIP_H);
+    wifiPage.draw(c);
+    pushStrip(y, stripBuf[k]);
+  }
+}
+
+static void openWifi() {
+  demo.stop(director);
+  screen = WIFI;
+  wifiPress = false;
+  netWifiOpen(wifiPage);
+}
+
 static void renderAlarm() {
   char hhmm[6] = "--:--";
   time_t t = (time_t)nowSeconds();
@@ -150,9 +168,11 @@ static void renderFrame() {
   if (alarmClock.ringing() || screen == ALARM) { renderAlarm(); return; }
   if (screen == SETTINGS) { renderSettings(); return; }
   if (screen == TEAM) { renderTeam(); return; }
+  if (screen == WIFI) { renderWifi(); return; }
   double now = demo.active() ? demo.clock() : nowSeconds();
   double anim = millis() / 1000.0;              // blinking/walking, independent of NTP
   Header shown = header;
+  shown.news = &feedBoard();
   if (settings.alarmOn)
     snprintf(shown.alarm, sizeof shown.alarm, "%02d:%02d", settings.alarmHour, settings.alarmMin);
   if (demo.active()) {                          // made-up time: say so on screen
@@ -200,6 +220,7 @@ void setup() {
   Serial.begin(115200);
   loadSettings();
   kitLoad();
+  clubLoad(!strcmp(kit.name, Kit().name), kit.name);
   tft.init();
   tft.setRotation(settings.flip ? 3 : 1);
   tft.setSwapBytes(false);
@@ -227,6 +248,7 @@ void loop() {
   static uint32_t lastTouch = 0, lastSecond = 0;
   netLoop();
   webLoop(netOnline(), kitChanged);
+  feedLoop(netOnline() && nowSeconds() > 1700000000);
 
   double now = nowSeconds();
   header.synced = now > 1700000000;
@@ -254,9 +276,13 @@ void loop() {
           alarmFrom = SETTINGS;
         } else if (act == ACT_TEAM) {
           screen = TEAM;
+        } else if (act == ACT_WIFI) {
+          saveSettings();
+          openWifi();
         } else if (act == ACT_UPDATE) {
           saveSettings();                       // an update reboots
           logoUnload();                         // the secure connection needs the memory
+          for (int i = 0; i < 200 && feedBusy(); i++) delay(100);
           netCheckAndUpdate(FW_VERSION_SEM);
           logoLoad();
         } else if (act == ACT_PREVIEW_DAY || act == ACT_PREVIEW_NIGHT) {
@@ -272,6 +298,9 @@ void loop() {
         if (act == ACT_TEST) { alarmClock.test((long long)now); applyBacklight(); }
       } else if (screen == TEAM) {
         if (tapTeam(kit, x, y) == ACT_BACK) { screen = SETTINGS; kitSave(); }
+      } else if (screen == WIFI) {
+        wifiPress = true;
+        wifiPage.press(x, y);
       } else if (hitsGear(x, y)) {           // gear
         demo.stop(director);
         screen = SETTINGS;
@@ -284,7 +313,13 @@ void loop() {
         else demo.start(director, now);
       } else if (header.synced && !demo.active()) {
         director.rebuild(now);
+      } else if (!header.synced && !header.online) {
+        openWifi();                             // nothing to see without the time
       }
+    } else if (wifiPress) {                     // buttons work when the finger is lifted
+      if (alarmClock.ringing()) { wifiPress = false; wifiPage.cancel(); }
+      else wifiPage.press(x, y);
+      settingsTouched = millis();
     } else if (screen == ALARM && !alarmClock.ringing() && y > 55 && y < 120 &&
                millis() - downSince > 500 && millis() - lastRepeat > 120) {
       lastRepeat = millis();                    // hold - / + on hour and minute
@@ -295,7 +330,14 @@ void loop() {
     lastTouch = millis();
   } else if (wasDown && millis() - lastTouch > 80) {
     wasDown = false;
+    if (wifiPress) {
+      wifiPress = false;
+      WifiPage::Ask ask = wifiPage.release();
+      if (ask == WifiPage::CLOSE) { netWifiClose(); screen = CLOCK; }
+      else netWifiDo(wifiPage, ask);
+    }
   }
+  if (screen == WIFI) netWifiLoop(wifiPage);
 
   if (header.synced) {
     time_t t = (time_t)now;
@@ -319,7 +361,9 @@ void loop() {
   }
   lastFrame = ms;
 
-  if (screen != CLOCK && millis() - settingsTouched > 60000) {   // forgotten: back to the clock
+  if (screen != CLOCK && !(screen == WIFI && wifiPage.busy()) &&
+      millis() - settingsTouched > (screen == WIFI ? 180000 : 60000)) {   // forgotten: back to the clock
+    if (screen == WIFI) netWifiClose();
     screen = CLOCK;
     saveSettings();
     kitSave();
@@ -337,7 +381,8 @@ void loop() {
     }
     if (header.status[0] && millis() - statusSince > 6000) header.status[0] = 0;
     if (!header.synced && !header.status[0])
-      strlcpy(header.status, netHasWifi() ? "Waiting for time..." : "Set Wi-Fi in the web flasher",
+      strlcpy(header.status, !netHasWifi() ? "Tap the screen to set up Wi-Fi"
+              : !header.online && millis() > 25000 ? "No Wi-Fi. Tap to choose a network" : "Waiting for time...",
               sizeof header.status);
     else if (header.synced && !strcmp(header.status, "Waiting for time..."))
       header.status[0] = 0;

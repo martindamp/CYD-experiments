@@ -8,10 +8,11 @@ constexpr int MID_Y = 142;                   // middle of the pitch, the goals a
 
 struct View {
   float z = 0;                               // 0 = whole pitch, 1 = close to the digits
-  int X(float x) const { return (int)lroundf(160 + (x - 160) * (1 + 0.22f * z)); }
+  float mid = 160;                           // what to centre when zoomed in (a 1 is narrow: see frame())
+  int X(float x) const { return (int)lroundf(160 + (x - 160) * (1 + 0.22f * z) - (mid - 160) * 1.22f * z); }
   int Y(float y) const { return (int)lroundf(MID_Y - 10 * z + (y - MID_Y) * (1 + 0.15f * z)); }
-  // Goals and waiting players slide a little further, so nothing of them is left when zoomed in.
-  int edgeX(float x) const { return X(x) + (int)lroundf((x > 160 ? 14 : -14) * z); }
+  // Goals and waiting players ignore `mid` and slide a little further, so nothing of them is left when zoomed in.
+  int edgeX(float x) const { return (int)lroundf(160 + (x - 160) * (1 + 0.22f * z) + (x > 160 ? 14 : -14) * z); }
 };
 
 class Camera {

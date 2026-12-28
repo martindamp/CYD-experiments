@@ -13,7 +13,7 @@ from multiprocessing import Pool
 from PIL import Image
 big = lambda p: Image.open(p).resize((640, 480), Image.NEAREST)
 for n in ('day', 'dusk', 'night'): big('out/s_%s.ppm' % n).save('../../docs/%s.png' % n)
-for n in ('settings', 'team', 'alarm', 'ringing'): big('out/%s.ppm' % n).save('../../docs/%s.png' % n)
+for n in ('settings', 'team', 'alarm', 'ringing', 'wifi', 'wifi-password'): big('out/%s.ppm' % n).save('../../docs/%s.png' % n)
 def film(job):
     k, name = job
     f = [big(p).convert('P', palette=Image.ADAPTIVE, colors=64) for p in sorted(glob.glob('out/%s*.ppm' % k))[::2]]

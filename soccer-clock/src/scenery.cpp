@@ -4,7 +4,7 @@
 
 namespace {
 constexpr float RAD = 0.017453293f;
-constexpr int STAND_TOP = 18, BOARD_Y = 42, PITCH_Y = 53;   // top of the stand, boards and grass
+constexpr int STAND_TOP = 18, BOARD_Y = 39, PITCH_Y = 54;   // top of the stand, boards and grass
 
 Rgb blend(Rgb a, Rgb b, float f) {
   return {(uint8_t)(a.r + (b.r - a.r) * f), (uint8_t)(a.g + (b.g - a.g) * f), (uint8_t)(a.b + (b.b - a.b) * f)};
@@ -48,7 +48,8 @@ Sky skyAt(long long epoch) {
   return s;
 }
 
-void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, const View& v, double anim, bool party) {
+void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, const View& v, double anim, bool party,
+                 const Ticker* news) {
   const int STAND_Y = STAND_TOP - (int)lroundf(5 * v.z);   // the stand comes closer too
   const float d = sky.day;
   const float glow = 1 - fabsf(2 * d - 1);       // strongest in the middle of dawn/dusk
@@ -99,18 +100,33 @@ void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, const View& v, doubl
       }
   }
 
-  // boards beside the pitch with the club's name rolling past
+  // boards beside the pitch: the club's name and news roll past
   if (c.y0 < PITCH_Y && c.y0 + c.h > BOARD_Y) {
     const Rgb board = shade(kit.shirt, 0.6f + 0.4f * d);
     c.fillRect(0, BOARD_Y, SCR_W, PITCH_Y - BOARD_Y, be(board));
     char name[sizeof kit.name];
     fontText(kit.name, name, sizeof name);
-    int w = Canvas::textW(name, 1) + 36;
-    int x = -(int)fmod(anim * 14, (double)w);
     const uint16_t ink = be(inkOn(board, kit.second));
-    for (; name[0] && x < SCR_W; x += w) {
-      c.text(x, BOARD_Y + 2, name, ink);
-      c.fillCircle(x + w - 21, BOARD_Y + 5, 2, ink);
+    const Rgb gold = inkOn(board, {255, 220, 90});
+    const int items = news ? news->count : 0;
+    int w = Canvas::textMidW(name) + 42;               // the name, then the news
+    auto width = [&](int i) { return Canvas::textMidW(news->item[i].label) + 8 + Canvas::textMidW(news->item[i].text) + 42; };
+    for (int i = 0; i < items; i++) w += width(i);
+    int x = -(int)fmod(anim * (items ? 46 : 20), (double)w);
+    auto dot = [&](int end) { c.fillCircle(end - 22, BOARD_Y + 7, 2, ink); };
+    while (x < SCR_W && w > 42) {
+      c.textMid(x, BOARD_Y + 2, name, ink);
+      x += Canvas::textMidW(name) + 42;
+      dot(x);
+      for (int i = 0; i < items && x < SCR_W; i++) {
+        int end = x + width(i);
+        if (end > 0) {
+          c.textMid(x, BOARD_Y + 2, news->item[i].label, be(gold));
+          c.textMid(x + Canvas::textMidW(news->item[i].label) + 8, BOARD_Y + 2, news->item[i].text, ink);
+          dot(end);
+        }
+        x = end;
+      }
     }
   }
 
@@ -124,7 +140,7 @@ void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, const View& v, doubl
   }
   const uint16_t line = be(blend(g1, {255, 255, 255}, 0.45f));
   c.fillRect(0, PITCH_Y + 1, SCR_W, 1, line);
-  c.fillRect(160, PITCH_Y + 1, 1, SCR_H - PITCH_Y, line);
+  c.fillRect(v.X(160), PITCH_Y + 1, 1, SCR_H - PITCH_Y, line);
   if (v.z < 0.8f) c.fillRect(0, v.Y(SCR_H - 5), SCR_W, 1, line);
   const int left = v.edgeX(34), right = v.edgeX(SCR_W - 35), top = v.Y(MID_Y - 54), bottom = v.Y(MID_Y + 54);
   if (left >= 0) {                               // goal area in front of each goal
@@ -135,7 +151,7 @@ void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, const View& v, doubl
       c.fillRect(right, y, SCR_W - right, 1, line);
     }
   }
-  const int r = 26 + (int)lroundf(5 * v.z), cy = v.Y(MID_Y);
-  c.fillCircle(160, cy, r, line);
-  c.fillCircle(160, cy, r - 1, be(g0));
+  const int r = 26 + (int)lroundf(5 * v.z), cx = v.X(160), cy = v.Y(MID_Y);
+  c.fillCircle(cx, cy, r, line);
+  c.fillCircle(cx, cy, r - 1, be(g0));
 }

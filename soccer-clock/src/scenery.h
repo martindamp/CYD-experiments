@@ -2,6 +2,7 @@
 // Hardware-free, like match.cpp.
 #pragma once
 #include "canvas.h"
+#include "feed.h"
 #include "kit.h"
 #include "view.h"
 
@@ -11,4 +12,5 @@ struct Sky {
 };
 Sky skyAt(long long epoch);                       // from the sun's elevation at SITE_LAT/LON
 float sunElevation(long long epoch, float* hourAngleDeg = nullptr);   // degrees
-void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, const View& v, double anim, bool party);
+void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, const View& v, double anim, bool party,
+                 const Ticker* news = nullptr);

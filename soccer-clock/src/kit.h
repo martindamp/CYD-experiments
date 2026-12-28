@@ -17,7 +17,7 @@ struct Kit {                                   // default: Vejle Boldklub, red a
 inline uint16_t be(Rgb c) { return rgbBE(c.r, c.g, c.b); }
 inline Rgb shade(Rgb c, float f) { return {(uint8_t)(c.r * f), (uint8_t)(c.g * f), (uint8_t)(c.b * f)}; }
 Rgb inkOn(Rgb background, Rgb wish);           // `wish` if it can be read there, else black/white
-void fontText(const char* utf8, char* out, int len);   // upper case, in the codes of font5x7.h
+void fontText(const char* utf8, char* out, int len, bool upper = true);   // to the codes of font5x7.h
 
 // Logo file: a small and a big square picture, 3 bytes per pixel (RGB565 big endian + alpha).
 constexpr int LOGO_S = 40, LOGO_L = 96;

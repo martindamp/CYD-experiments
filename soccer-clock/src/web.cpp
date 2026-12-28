@@ -4,6 +4,8 @@
 #include <LittleFS.h>
 #include <Preferences.h>
 #include <WebServer.h>
+#include "clubs.h"
+#include "feednet.h"
 #include "kitpage.h"
 
 Kit kit;
@@ -101,6 +103,61 @@ static void postKit() {
   if (onChange) onChange();
 }
 
+static void sendClub() {
+  JsonDocument d;
+  d["team"] = club.team;
+  d["league"] = club.league;
+  d["search"] = (const char*)club.search;
+  d["market"] = (const char*)club.market;
+  d["show"] = club.show;
+  String out;
+  serializeJson(d, out);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", out);
+}
+
+static void postClub() {
+  if (!ours()) { server.send(403, "text/plain", "Forbidden"); return; }
+  if (server.hasArg("team")) club.team = strtoul(server.arg("team").c_str(), nullptr, 10);
+  if (server.hasArg("league")) club.league = strtoul(server.arg("league").c_str(), nullptr, 10);
+  if (server.hasArg("show")) club.show = (uint8_t)server.arg("show").toInt();
+  readText("search", club.search, sizeof club.search);
+  if (server.arg("market").length() == 5) readText("market", club.market, sizeof club.market);
+  club.sanitize();
+  clubSave();
+  feedRestart();
+  sendClub();
+}
+
+static void sendBoards() {                     // what is rolling past right now
+  JsonDocument d;
+  d["busy"] = feedBusy();
+  JsonArray items = d["items"].to<JsonArray>();
+  const Ticker& t = feedText();
+  for (int i = 0; i < t.count; i++) items.add(String(t.item[i].label) + ": " + t.item[i].text);
+  String out;
+  serializeJson(d, out);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", out);
+}
+
+// The browser may not read the pixels of a club badge from another site, so the clock passes it on.
+static void sendBadge() {
+  String f = server.arg("f");
+  bool ok = f.length() > 4 && f.length() < 48 && f.endsWith(".png");
+  for (size_t i = 0; i < f.length(); i++) ok = ok && (isalnum((uint8_t)f[i]) || f[i] == '.');
+  if (!ok) { server.send(400, "text/plain", "Bad name"); return; }
+  if (feedBusy()) { server.send(503, "text/plain", "Busy"); return; }
+  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  server.send(200, "image/png", "");
+  struct Out : Print {
+    size_t write(uint8_t c) override { return write(&c, 1); }
+    size_t write(const uint8_t* b, size_t n) override { server.sendContent((const char*)b, n); return n; }
+  } out;
+  fetchUrl("https://r2.thesportsdb.com/images/media/team/badge/" + f + "/small", nullptr, &out, 90000);
+  server.sendContent("");
+}
+
 // The logo is written to a temporary file first, so a broken upload never replaces a good one.
 static File   upload;
 static size_t received = 0;
@@ -145,6 +202,15 @@ void webLoop(bool online, void (*changed)()) {
     server.on("/", HTTP_GET, [] { server.send_P(200, "text/html; charset=utf-8", KIT_PAGE); });
     server.on("/kit", HTTP_GET, sendKit);
     server.on("/kit", HTTP_POST, postKit);
+    server.on("/club", HTTP_GET, sendClub);
+    server.on("/club", HTTP_POST, postClub);
+    server.on("/boards", HTTP_GET, sendBoards);
+    server.on("/clubs", HTTP_GET, [] {         // the menus: country, league, club
+      server.sendHeader("Content-Encoding", "gzip");
+      server.sendHeader("Cache-Control", "no-cache");
+      server.send_P(200, "application/json", (const char*)CLUBS_GZ, sizeof CLUBS_GZ);
+    });
+    server.on("/badge", HTTP_GET, sendBadge);
     server.on("/logo", HTTP_POST, postLogo, receiveLogo);
     server.on("/logo", HTTP_GET, [] {
       server.sendHeader("Cache-Control", "no-store");

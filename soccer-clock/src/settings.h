@@ -21,7 +21,7 @@ uint8_t backlightDuty(int level);              // PWM duty for a level 1..10
 bool isDimmed(const Settings& s, int hour, float daylight);
 
 enum SettingsAction { ACT_NONE, ACT_CHANGED, ACT_PREVIEW_DAY, ACT_PREVIEW_NIGHT, ACT_UPDATE, ACT_DONE,
-                      ACT_ALARM, ACT_TEST, ACT_BACK, ACT_STOP, ACT_SNOOZE, ACT_TEAM };
+                      ACT_ALARM, ACT_TEST, ACT_BACK, ACT_STOP, ACT_SNOOZE, ACT_TEAM, ACT_WIFI };
 
 void drawSettings(Canvas& c, const Settings& s, const char* info);
 SettingsAction tapSettings(Settings& s, int x, int y);

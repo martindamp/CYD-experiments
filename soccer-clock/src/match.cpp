@@ -55,8 +55,8 @@ void Match::addTouch(int p, float t, int x, int y, int dir, bool kick) {
   touch[p][touches[p]++] = {t, (int16_t)x, (int16_t)y, (int8_t)dir, kick};
 }
 
-// One ball from (c0, s0) to (c1, s1), by the player who gets there first. With `dribble` a ball
-// out of the goal is taken along and shot from close by.
+// One ball from (c0, s0) to (c1, s1), by the player who gets there first. With `dribble` he fetches
+// a ball out of the net, takes it along and shoots from close by.
 void Match::play(int c0, int s0, int c1, int s1, bool dribble) {
   if (balls >= MAX_BALLS) { overflow = true; return; }
   const int n = balls;
@@ -67,9 +67,10 @@ void Match::play(int c0, int s0, int c1, int s1, bool dribble) {
   if (s0 < 0) { q.x0 = netX(q.x1 > 160); q.y0 = netY(n); }
   if (s1 < 0) { q.x1 = netX(q.x0 > 160); q.y1 = netY(n); }
   const int dir = q.x1 > q.x0 ? 1 : q.x1 < q.x0 ? -1 : (n & 1 ? 1 : -1);
-  q.xa = s0 >= 0 ? q.x0 : q.x0 + dir * 27;                   // pulled out in front of the goal
+  const bool fetch = s0 < 0 && dribble;                      // he runs into the goal and brings it out
+  q.xa = s0 >= 0 || fetch ? q.x0 : q.x0 + dir * 18;          // many balls: he stays in the goal and shoots
   q.ya = q.y0;
-  x = q.xa - dir * REACH;
+  x = q.xa + (fetch ? dir : -dir) * REACH;
   y = q.ya + FOOT;
 
   int who = 0;
@@ -84,24 +85,20 @@ void Match::play(int c0, int s0, int c1, int s1, bool dribble) {
     }
     if (cost < best) { best = cost; who = p; }
   }
-  const float pull = s0 >= 0 ? 0 : 0.25f;
+  const float pull = s0 >= 0 ? 0 : 0.25f;                    // seen in the net this long before
   float ta = ready(who, x, y);
   if (ta < pull) ta = pull;
-  addTouch(who, ta, x, y, dir, s0 >= 0 || !dribble);
+  addTouch(who, ta, x, y, dir, !fetch);
   q.ta = q.tb = ta;
   q.t0 = ta - pull;
   q.xb = q.xa;
   q.yb = q.ya;
-  if (s0 < 0 && dribble) {
-    float ex = q.x1 - q.xa, ey = q.y1 - q.ya, d = dist(ex, ey);
-    if (d > 45) {
-      float f = (d - 36) / d;
-      q.xb = q.xa + (int)(ex * f);
-      q.yb = q.ya + (int)(ey * f);
-      q.tb = ta + d * f / DRIBBLE_SPEED;
-    } else {
-      q.tb = ta + 0.2f;
-    }
+  if (fetch) {
+    const float ex = q.x1 - q.xa, ey = q.y1 - q.ya, d = dist(ex, ey);
+    const float f = max((d - 36) / d, 18 / fabsf(ex));       // at least so far that he fits behind the ball
+    q.xb = q.xa + (int)(ex * f);
+    q.yb = q.ya + (int)(ey * f);
+    q.tb = ta + max(d * f / DRIBBLE_SPEED, 0.25f);
     addTouch(who, q.tb, q.xb - dir * REACH, q.yb + FOOT, dir, true);
   }
   q.t1 = q.tb + 0.28f + dist(q.x1 - q.xb, q.y1 - q.yb) / 260;
@@ -468,10 +465,6 @@ void goal(Canvas& c, bool right, bool day, const View& v) {
   box(0, y, GOAL_W, GOAL_H, day ? rgbBE(46, 122, 50) : rgbBE(14, 58, 36));
   for (int x = 2; x < GOAL_W - 2; x += 4) box(x, y, 1, GOAL_H, net);
   for (int j = 4; j < GOAL_H; j += 4) box(0, y + j, GOAL_W, 1, net);
-  for (int k = 0; k < 4; k++) {                      // spare balls
-    static const int8_t AT[4][2] = {{5, -28}, {4, -8}, {5, 12}, {4, 30}};
-    drawBall(c, right ? SCR_W - 1 - off - AT[k][0] : off + AT[k][0], v.Y(MID_Y) + AT[k][1], (uint8_t)k, day);
-  }
   box(0, y - 2, GOAL_W, 2, post);
   box(0, y + GOAL_H, GOAL_W, 2, post);
   box(GOAL_W - 1, y - 2, 3, GOAL_H + 4, post);
@@ -485,8 +478,8 @@ void scoreboard(Canvas& c, const char* alarm, bool day, const Kit& k) {
   c.fillRect(BOX_X + 2, BOX_Y + 2, BOX_W - 4, 2, be(k.shirt));
   c.fillRect(BOX_X + 2, BOX_Y + 5, BOX_W - 4, BOX_H - 7, glass);
   const char* s = alarm[0] ? alarm : "OFF";
-  c.text(160 - (Canvas::textW("ALARM", 1) - 1) / 2, BOX_Y + 8, "ALARM", lit);
-  c.text(160 - (Canvas::textW(s, 2) - 2) / 2, BOX_Y + 19, s, lit, 2);
+  c.text(160 - (Canvas::textW("ALARM", 1) - 1) / 2, BOX_Y + 7, "ALARM", lit);
+  c.text(160 - (Canvas::textW(s, 2) - 2) / 2, BOX_Y + 17, s, lit, 2);
 }
 
 void celebration(Canvas& c, float t, const Kit& k, const uint8_t* logo) {
@@ -578,6 +571,17 @@ void drawPlayer(Canvas& c, int index, const Pose& p, const Kit& k, double now) {
   }
 }
 
+float middle(const uint32_t wall[COLUMNS]) {
+  int lo = SCR_W, hi = 0;
+  for (int i = 0; i < COLUMNS; i++)
+    for (int s = 0; s < SLOTS; s++)
+      if (wall[i] >> s & 1) {
+        lo = min(lo, COL_X[i] + SX[s]);
+        hi = max(hi, COL_X[i] + SX[s]);
+      }
+  return hi ? (lo + hi) / 2.0f : 160;
+}
+
 Pose seen(Pose p, const View& v) {
   p.x = p.home ? v.edgeX(p.x) : v.X(p.x);
   p.y = v.Y(p.y);
@@ -587,14 +591,14 @@ Pose seen(Pose p, const View& v) {
 void drawScene(Canvas& c, const Frame& f, const Header& h, const Kit& k, const uint8_t* logo, double now) {
   const bool day = h.sky.day >= 0.5f, party = h.party >= 0, big = f.view.z > 0.6f;
   const View& v = f.view;
-  drawScenery(c, h.sky, k, v, now, party);
-  drawLogo(c, 160, v.Y(MID_Y), LOGO_S + (int)lroundf(4 * v.z) * 2, logo, k);
+  drawScenery(c, h.sky, k, v, now, party, h.news);
+  drawLogo(c, v.X(160), v.Y(MID_Y), LOGO_S + (int)lroundf(4 * v.z) * 2, logo, k);
   goal(c, false, day, v);
   goal(c, true, day, v);
   scoreboard(c, h.alarm, day, k);
   if (h.synced && fmod(now, 2.0) < 1.0) {            // colon: two balls, blinking
-    drawBall(c, 160, v.Y(ROW0 + 3 * PITCH), 0, day, big);
-    drawBall(c, 160, v.Y(ROW0 + 9 * PITCH), 0, day, big);
+    drawBall(c, v.X(160), v.Y(ROW0 + 3 * PITCH), 0, day, big);
+    drawBall(c, v.X(160), v.Y(ROW0 + 9 * PITCH), 0, day, big);
   }
   for (int i = 0; i < COLUMNS; i++)
     for (int s = 0; s < SLOTS; s++) {

@@ -143,5 +143,25 @@ struct Canvas {
     }
     return x;
   }
+  // The same font 1.5 times as big, with soft edges: 9 px per character, 11 px high.
+  void textMid(int x, int y, const char* s, uint16_t fg) {
+    static const uint8_t ALPHA[5] = {0, 70, 150, 215, 255};
+    if (y >= y0 + h || y + 12 <= y0) return;
+    for (; *s && x < x0 + w; ++s, x += 9) {
+      if (x + 9 <= x0) continue;
+      const uint8_t* g = FONT5X7 + (uint8_t)*s * 5;
+      for (int r = max(0, y0 - y); r < min(12, y0 + h - y); ++r)
+        for (int k = 0; k < 8; ++k) {
+          if (x + k < x0 || x + k >= x0 + w) continue;
+          int n = 0;                             // of the four quarters of this pixel
+          for (int q = 0; q < 4; ++q) {
+            int col = (2 * k + (q & 1)) / 3, bit = (2 * r + (q >> 1)) / 3;
+            n += col < 5 && (g[col] >> bit & 1);
+          }
+          if (n) blend(row(y + r)[x + k], swap16(fg), ALPHA[n]);
+        }
+    }
+  }
+  static int textMidW(const char* s) { return (int)strlen(s) * 9; }
   static int textW(const char* s, int size) { return (int)strlen(s) * 6 * size; }
 };

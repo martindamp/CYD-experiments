@@ -23,6 +23,7 @@ constexpr int NET = -1;                      // "slot" of a ball that lies in a 
 
 uint8_t digitMask(int digit);                // 7 segment bits A..G, 0 = blank
 uint32_t digitBalls(int digit);              // the same as 25 ball bits
+float middle(const uint32_t wall[COLUMNS]);   // halfway between the outermost balls of the time
 void slotPos(int slot, int& dx, int& y);     // dx from the column centre
 
 struct Pose {
@@ -81,7 +82,7 @@ public:
   void update(double now);                   // now = Unix time with fraction
   void rebuild(double now);                  // tap: the digits fall down and are built again
   void abort(double now) { match.abort(now); prepared = wipe = false; }
-  void frame(double now, Frame& f) { match.frame(now, f); f.view = camera.view(); }
+  void frame(double now, Frame& f) { match.frame(now, f); f.view = camera.view(); f.view.mid = middle(f.wall); }
   Match match;
   Camera camera;
   bool hold = false;                         // stay zoomed out (goal celebration)
@@ -115,7 +116,7 @@ private:
 };
 
 // Scoreboard on the stand: shows the alarm state, tap to set it.
-constexpr int BOX_W = 70, BOX_H = 37, BOX_X = 160 - BOX_W / 2, BOX_Y = 4;
+constexpr int BOX_W = 70, BOX_H = 35, BOX_X = 160 - BOX_W / 2, BOX_Y = 3;
 inline bool hitsAlarmBox(int x, int y) {      // generous: a fingertip is wider than the board
   return x >= BOX_X - 14 && x < BOX_X + BOX_W + 14 && y < BOX_Y + BOX_H + 12;
 }
@@ -131,6 +132,7 @@ struct Header {
   bool online = false, synced = false;
   float party = -1;                           // seconds into a goal celebration, < 0 = none
   Sky sky;
+  const Ticker* news = nullptr;               // for the boards, in font codes
 };
 
 Pose seen(Pose p, const View& v);             // where the camera shows a player
