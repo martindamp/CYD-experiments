@@ -76,9 +76,12 @@ static void checkMinute(Director& d, long long b, bool bounds) {
       if (d.match.settleTime() > worst) worst = d.match.settleTime();
       CHECK(!d.match.overflow, "plan too long at %lld", b);
     }
-    d.match.frame(t, f);
+    d.frame(t, f);
     if (t > b - 30) checkMotion(last, f, 0.05);
     last = f;
+    if (d.match.busy()) CHECK(d.camera.isOut(), "playing while zoomed in at %lld", b);
+    if (t > b - 28 && t < b - 12) CHECK(d.camera.isIn(), "not zoomed in at %lld%+.1f", b, t - b);
+    if (t > b + 10) CHECK(d.camera.isIn(), "zooms in too late at %lld", b);
     for (int i = 0; i < 4; i++) {
       if (bounds) checkPlayer(i, f.pose[i], t);
       if (t < b - 25) CHECK(f.wall[i] == before[i] && !d.match.busy(), "not settled before change %lld col %d", b, i);
@@ -127,7 +130,7 @@ int main(int argc, char** argv) {
     do {
       t += 0.05;
       d.update(t);
-      d.match.frame(t, f);
+      d.frame(t, f);
       for (int k = 0; k < 4; k++) checkPlayer(k, f.pose[k], t);
       sawBlank |= !(f.wall[0] | f.wall[1] | f.wall[2] | f.wall[3]);
     } while (t < from + 40 && (!sawBlank || memcmp(f.wall, want, sizeof want)));
@@ -150,7 +153,7 @@ int main(int argc, char** argv) {
       if (!demo.active()) break;
       sawNight |= demo.sky().day == 0;
       sawParty |= demo.party() >= 0;
-      d.match.frame(demo.clock(), f);
+      d.frame(demo.clock(), f);
       for (int k = 0; k < 4; k++) checkPlayer(k, f.pose[k], demo.clock());
       CHECK(!d.match.overflow, "test tour overflows");
     }
@@ -164,6 +167,29 @@ int main(int argc, char** argv) {
     Director::faceAt(day + 36610, want);
     for (double t = day + 36610; t < day + 36650; t += 0.05) d.update(t);
     CHECK(!memcmp(d.match.wall, want, sizeof want), "real time not restored");
+  }
+  // zoomed in: nothing of the goals or the waiting players on the screen, all balls are
+  {
+    View v;
+    v.z = 1;
+    static uint16_t full[SCR_W * SCR_H];
+    memset(full, 0, sizeof full);
+    Canvas c; c.attach(full, 0, 0, SCR_W, SCR_H);
+    for (int i = 0; i < PLAYERS; i++)
+      for (int k = 0; k < 400; k++) {
+        Pose p;
+        p.x = HOME_X[i]; p.y = HOME_Y[i]; p.home = true;
+        p.cheering = k & 1; p.kick = (k >> 1 & 1); p.dir = k & 4 ? 1 : -1;
+        drawPlayer(c, i, seen(p, v), kit, k * 0.1);
+      }
+    goal(c, false, true, v);
+    goal(c, true, true, v);
+    for (uint16_t px : full) CHECK(!px, "player or goal in the close-up");
+    for (int s = 0; s < SLOTS; s++) {
+      int dx, y;
+      slotPos(s, dx, y);
+      CHECK(v.X(COL_X[0] + dx) >= 9 && v.X(COL_X[3] + dx) <= SCR_W - 10 && v.Y(y) >= 60 && v.Y(y) < GEAR_Y - 14, "ball %d off", s);
+    }
   }
   // team page and kit
   {
@@ -256,13 +282,14 @@ int main(int argc, char** argv) {
     h.sky = Sky();
     h.sky.day = night ? 0 : 1;
     int n = 0;
-    for (double t = ten - 9; t < ten + 7.5; t += 1.0 / 20) {
+    for (double t = ten - 10; t < ten + 10.5; t += 1.0 / 20) {
+      d.hold = t >= ten + 0.5 && t - ten - 0.5 < PARTY_S;
       d.update(t);
       Frame f;
-      d.match.frame(t, f);
+      d.frame(t, f);
       h.party = t >= ten + 0.5 && t - ten - 0.5 < PARTY_S ? (float)(t - ten - 0.5) : -1;
       snprintf(name, sizeof name, "out/%c%04d.ppm", night ? 'n' : 'd', n++);
-      scene(name, f, h, t - ten + 30.2);
+      scene(name, f, h, t - ten + 31.2);
     }
   }
   if (what != 's') return 0;
@@ -270,7 +297,7 @@ int main(int argc, char** argv) {
     Director d;
     for (double t = at - 100; t < at + 30; t += 0.1) d.update(t);
     Frame f;
-    d.match.frame(at + 30, f);
+    d.frame(at + 30, f);
     h.sky.day = light;
     scene(file, f, h, anim);
   };

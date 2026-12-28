@@ -185,7 +185,7 @@ void drawTeam(Canvas& c, const Kit& k, const char* address, const uint8_t* logo,
   p.x = 24;
   p.y = 232;
   drawPlayer(c, 1, p, k, now);
-  drawLogo(c, 66, 210, false, logo, k);
+  drawLogo(c, 66, 210, LOGO_S, logo, k);
   c.text(100, 186, "Logo + club name: open", rgbBE(140, 160, 200));
   c.text(100, 198, address, rgbBE(255, 220, 120));
   button(c, 242, FOOT_Y, 70, "BACK", rgbBE(40, 120, 70));

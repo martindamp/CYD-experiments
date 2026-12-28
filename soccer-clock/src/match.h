@@ -10,11 +10,12 @@
 #include "board.h"
 #include "kit.h"
 #include "scenery.h"
+#include "view.h"
 
 constexpr int COLUMNS = 4, SLOTS = 29, PLAYERS = 4;
 constexpr int COL_X[COLUMNS] = {57, 116, 204, 263};
 constexpr int ROW0 = 82, PITCH = 10;         // ball rows of the digits: 13 rows, 10 px apart
-constexpr int MID_Y = ROW0 + 6 * PITCH;      // middle of the pitch, the goals and the digits
+static_assert(ROW0 + 6 * PITCH == MID_Y, "digits are centred on the pitch");
 constexpr int GOAL_W = 11, GOAL_H = 76;      // left goal at x 0..10, the right one mirrored
 constexpr int HOME_X[PLAYERS] = {23, 23, SCR_W - 24, SCR_W - 24};     // feet, in front of the goal
 constexpr int HOME_Y[PLAYERS] = {MID_Y - 2, MID_Y + 38, MID_Y - 2, MID_Y + 38};
@@ -37,6 +38,7 @@ struct Frame {                               // everything that moves, at one mo
   Pose pose[PLAYERS];
   BallAt fly[COLUMNS * SLOTS];
   int flying = 0;
+  View view;
 };
 
 class Match {
@@ -78,11 +80,15 @@ class Director {
 public:
   void update(double now);                   // now = Unix time with fraction
   void rebuild(double now);                  // tap: the digits fall down and are built again
-  void abort(double now) { match.abort(now); prepared = false; }
+  void abort(double now) { match.abort(now); prepared = wipe = false; }
+  void frame(double now, Frame& f) { match.frame(now, f); f.view = camera.view(); }
   Match match;
+  Camera camera;
+  bool hold = false;                         // stay zoomed out (goal celebration)
   static void faceAt(long long epoch, uint32_t out[COLUMNS]);
 
 private:
+  bool wipe = false;                         // tapped: clear the pitch once zoomed out
   bool prepared = false;                     // a plan for the next minute is waiting
   uint32_t preparedFor[COLUMNS] = {0};
 };
@@ -105,6 +111,7 @@ private:
   int step = -1;
   double t = 0;
   float pause = 0, celebrating = -1;
+  bool partied = false;
 };
 
 // Scoreboard on the stand: shows the alarm state, tap to set it.
@@ -126,6 +133,7 @@ struct Header {
   Sky sky;
 };
 
+Pose seen(Pose p, const View& v);             // where the camera shows a player
 void drawPlayer(Canvas& c, int index, const Pose& p, const Kit& k, double anim);
-void drawBall(Canvas& c, int x, int y, uint8_t spin, bool day);
+void drawBall(Canvas& c, int x, int y, uint8_t spin, bool day, bool big = false);
 void drawScene(Canvas& c, const Frame& f, const Header& h, const Kit& k, const uint8_t* logo, double anim);

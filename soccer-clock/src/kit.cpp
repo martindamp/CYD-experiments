@@ -56,15 +56,16 @@ void fontText(const char* s, char* out, int len) {
   out[n] = 0;
 }
 
-void drawLogo(Canvas& c, int cx, int cy, bool big, const uint8_t* data, const Kit& k) {
-  const int s = big ? LOGO_L : LOGO_S;
+void drawLogo(Canvas& c, int cx, int cy, int s, const uint8_t* data, const Kit& k) {
   const int x = cx - s / 2, y = cy - s / 2;
   if (data) {
-    c.image(x, y, s, s, big ? data + LOGO_S_BYTES : data);
+    if (s == LOGO_S) c.image(x, y, s, s, data);
+    else if (s == LOGO_L) c.image(x, y, s, s, data + LOGO_S_BYTES);
+    else c.imageScaled(x, y, s, data + LOGO_S_BYTES, LOGO_L);
     return;
   }
   const Rgb ink = inkOn(k.shirt, k.second);
-  const int edge = big ? 5 : 2, straight = s / 2;
+  const int edge = s / 19, straight = s / 2;
   for (int pass = 0; pass < 2; pass++) {       // shield: border, then the inside
     int in = pass ? edge : 0;
     for (int r = in; r < s - in; r++) {

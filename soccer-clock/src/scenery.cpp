@@ -4,15 +4,15 @@
 
 namespace {
 constexpr float RAD = 0.017453293f;
-constexpr int STAND_Y = 18, BOARD_Y = 42, PITCH_Y = 53;   // top of the stand, boards and grass
+constexpr int STAND_TOP = 18, BOARD_Y = 42, PITCH_Y = 53;   // top of the stand, boards and grass
 
 Rgb blend(Rgb a, Rgb b, float f) {
   return {(uint8_t)(a.r + (b.r - a.r) * f), (uint8_t)(a.g + (b.g - a.g) * f), (uint8_t)(a.b + (b.b - a.b) * f)};
 }
 
-void floodlight(Canvas& c, int x, bool on) {
+void floodlight(Canvas& c, int x, bool on, int foot) {
   const uint16_t steel = on ? rgbBE(80, 92, 120) : rgbBE(130, 140, 155);
-  c.fillRect(x - 1, 8, 2, STAND_Y - 8, steel);
+  c.fillRect(x - 1, 8, 2, foot - 8, steel);
   c.fillRect(x - 9, 2, 18, 7, steel);
   for (int r = 0; r < 2; r++)
     for (int i = 0; i < 4; i++)
@@ -48,14 +48,15 @@ Sky skyAt(long long epoch) {
   return s;
 }
 
-void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, double anim, bool party) {
+void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, const View& v, double anim, bool party) {
+  const int STAND_Y = STAND_TOP - (int)lroundf(5 * v.z);   // the stand comes closer too
   const float d = sky.day;
   const float glow = 1 - fabsf(2 * d - 1);       // strongest in the middle of dawn/dusk
 
   for (int y = max(0, c.y0); y < min(STAND_Y, c.y0 + c.h); y++) {
-    float v = y / (float)STAND_Y;
-    Rgb s = blend({10, 18, 42}, {(uint8_t)(110 + 50 * v), (uint8_t)(185 + 25 * v), 245}, d);
-    s = blend(s, {240, 130, 80}, glow * (0.3f + 0.5f * v));
+    float h = y / (float)STAND_Y;
+    Rgb s = blend({10, 18, 42}, {(uint8_t)(110 + 50 * h), (uint8_t)(185 + 25 * h), 245}, d);
+    s = blend(s, {240, 130, 80}, glow * (0.3f + 0.5f * h));
     c.hline(0, y, SCR_W, be(s));
   }
   if (c.y0 < STAND_Y) {
@@ -70,8 +71,8 @@ void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, double anim, bool pa
     } else {
       c.fillCircle(200 + (int)(40 * sky.sunX), 10, 6, rgbBE(255, 225, 70));
     }
-    floodlight(c, 111, d < 0.5f);
-    floodlight(c, 262, d < 0.5f);
+    floodlight(c, 111, d < 0.5f, STAND_Y);
+    floodlight(c, 262, d < 0.5f, STAND_Y);
   }
 
   // the stand: rows of supporters in the team's colours, jumping when there is a goal
@@ -81,16 +82,19 @@ void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, double anim, bool pa
     c.fillRect(0, STAND_Y, SCR_W, 2, be(blend({70, 80, 105}, {190, 196, 205}, d)));
     const uint16_t coat[4] = {be(shade(kit.shirt, light)), be(shade(kit.second, light)),
                               be(shade(kit.shirt, light * 0.8f)), be(shade({70, 80, 110}, light))};
+    const float grow = 1 + 0.2f * v.z;
+    const int body = v.z > 0.6f ? 5 : 4;
     const uint16_t face = be(shade({240, 190, 150}, light));
     for (int row = 0; row < 3; row++)
       for (int i = 0; i < 64; i++) {
         uint32_t r = (uint32_t)(row * 64 + i + 1) * 2654435761u;
         if ((r >> 28) == 0) continue;                       // an empty seat
-        int x = i * 5 + (row & 1) * 2, y = STAND_Y + 4 + row * 7;
+        int x = v.X(i * 5 + (row & 1) * 2), y = BOARD_Y - (int)lroundf((20 - row * 7) * grow);
+        if (x < -8 || x > SCR_W) continue;
         double beat = fmod(anim * (party ? 3.5 : 0.35) + (r >> 8 & 255) / 256.0, 1.0);
         if (beat < (party ? 0.5 : 0.04)) y -= party ? 2 : 1;
-        c.fillRect(x + 1, y, 2, 2, face);
-        c.fillRect(x, y + 2, 4, 4, coat[r >> 16 & 3]);
+        c.fillRect(x + 1, y, body - 2, 2, face);
+        c.fillRect(x, y + 2, body, body, coat[r >> 16 & 3]);
         if (d < 0.5f && party && beat < 0.06) c.fillRect(x, y, 3, 3, rgbBE(255, 255, 255));   // camera
       }
   }
@@ -112,17 +116,26 @@ void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, double anim, bool pa
 
   // the pitch: mown stripes, wider towards the viewer
   const Rgb g0 = blend({18, 78, 44}, {58, 150, 58}, d), g1 = blend({22, 90, 50}, {68, 164, 66}, d);
-  for (int y = PITCH_Y, k = 0, n = 15; y < SCR_H; y += n, n += 3, k++) c.fillRect(0, y, SCR_W, n, be(k & 1 ? g1 : g0));
+  for (int y = PITCH_Y, k = 0, n = 15; y < SCR_H; k++) {
+    int end = v.Y(PITCH_Y + 15 * (k + 1) + 3 * k * (k + 1) / 2);
+    n = end > y ? end - y : 1;
+    c.fillRect(0, y, SCR_W, n, be(k & 1 ? g1 : g0));
+    y += n;
+  }
   const uint16_t line = be(blend(g1, {255, 255, 255}, 0.45f));
   c.fillRect(0, PITCH_Y + 1, SCR_W, 1, line);
   c.fillRect(160, PITCH_Y + 1, 1, SCR_H - PITCH_Y, line);
-  c.fillRect(0, SCR_H - 5, SCR_W, 1, line);
-  for (int side = 0; side < 2; side++) {         // goal area in front of each goal
-    const int x = side ? SCR_W - 35 : 34, top = MID_Y - 54;
-    c.fillRect(x, top, 1, 109, line);
-    c.fillRect(side ? x : 0, top, 35, 1, line);
-    c.fillRect(side ? x : 0, top + 108, 35, 1, line);
+  if (v.z < 0.8f) c.fillRect(0, v.Y(SCR_H - 5), SCR_W, 1, line);
+  const int left = v.edgeX(34), right = v.edgeX(SCR_W - 35), top = v.Y(MID_Y - 54), bottom = v.Y(MID_Y + 54);
+  if (left >= 0) {                               // goal area in front of each goal
+    c.fillRect(left, top, 1, bottom - top, line);
+    c.fillRect(right, top, 1, bottom - top, line);
+    for (int y : {top, bottom}) {
+      c.fillRect(0, y, left + 1, 1, line);
+      c.fillRect(right, y, SCR_W - right, 1, line);
+    }
   }
-  c.fillCircle(160, MID_Y, 26, line);
-  c.fillCircle(160, MID_Y, 25, be(g0));
+  const int r = 26 + (int)lroundf(5 * v.z), cy = v.Y(MID_Y);
+  c.fillCircle(160, cy, r, line);
+  c.fillCircle(160, cy, r - 1, be(g0));
 }

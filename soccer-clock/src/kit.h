@@ -23,8 +23,9 @@ void fontText(const char* utf8, char* out, int len);   // upper case, in the cod
 constexpr int LOGO_S = 40, LOGO_L = 96;
 constexpr int LOGO_S_BYTES = LOGO_S * LOGO_S * 3, LOGO_L_BYTES = LOGO_L * LOGO_L * 3;
 constexpr int LOGO_BYTES = LOGO_S_BYTES + LOGO_L_BYTES;
-// `data` = the logo file, or nullptr: then a shield with the initials is drawn instead.
-void drawLogo(Canvas& c, int cx, int cy, bool big, const uint8_t* data, const Kit& k);
+// `size` in pixels, LOGO_S and LOGO_L are the sharpest. `data` = the logo file, or nullptr: then a
+// shield with the initials is drawn instead.
+void drawLogo(Canvas& c, int cx, int cy, int size, const uint8_t* data, const Kit& k);
 
 constexpr int PALETTE_N = 14;
 extern const Rgb PALETTE[PALETTE_N];           // colours offered on the device's own team page

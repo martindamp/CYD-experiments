@@ -140,6 +140,12 @@ static void soundAlarm() {
   ledcWriteTone(2, tone);
 }
 
+// Seconds into the celebration of a full hour, or -1.
+static float partyAt(double now) {
+  double past = fmod(now, 3600.0) - 0.5;        // keep this in double, a float has no seconds left
+  return past >= 0 && past < PARTY_S ? (float)past : -1;
+}
+
 static void renderFrame() {
   if (alarmClock.ringing() || screen == ALARM) { renderAlarm(); return; }
   if (screen == SETTINGS) { renderSettings(); return; }
@@ -155,13 +161,12 @@ static void renderFrame() {
     shown.party = demo.party();
     strlcpy(shown.status, "TEST", sizeof shown.status);
   }
-  else if (header.synced) {                     // a full hour: goal!
-    double past = fmod(now, 3600.0) - 0.5;      // keep this in double, a float has no seconds left
-    if (past >= 0 && past < PARTY_S) shown.party = (float)past;
+  else if (header.synced) {
+    shown.party = partyAt(now);
   }
   if (settings.theme != THEME_AUTO) shown.sky.day = settings.theme == THEME_DAY ? 1 : 0;
   if (demo.active()) shown.sky = demo.sky();    // the tour shows both day and night
-  director.match.frame(now, frame);
+  director.frame(now, frame);
   for (int y = 0, k = 0; y < SCR_H; y += STRIP_H, k ^= 1) {
     Canvas c; c.attach(stripBuf[k], 0, y, SCR_W, STRIP_H);
     drawScene(c, frame, shown, kit, logoData(), anim);
@@ -308,7 +313,10 @@ void loop() {
   static uint32_t lastFrame = millis();
   uint32_t ms = millis();
   if (demo.active()) demo.update(director, (ms - lastFrame) / 1000.0);
-  else if (header.synced) director.update(nowSeconds());
+  else if (header.synced) {
+    director.hold = partyAt(nowSeconds()) >= 0;
+    director.update(nowSeconds());
+  }
   lastFrame = ms;
 
   if (screen != CLOCK && millis() - settingsTouched > 60000) {   // forgotten: back to the clock

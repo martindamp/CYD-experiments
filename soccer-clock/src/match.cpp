@@ -286,40 +286,63 @@ void Director::faceAt(long long epoch, uint32_t out[COLUMNS]) {
   out[3] = digitBalls(l.tm_min % 10);
 }
 
-void Director::update(double now) {
-  match.retire(now);
-  if (match.busy()) return;
-  long long minute = (long long)(now / 60) * 60;
-  float left = (float)(minute + 60 - now);
-  uint32_t cur[COLUMNS], next[COLUMNS];
-  faceAt(minute, cur);
-  faceAt(minute + 60, next);
-  const size_t n = sizeof cur;
-  if (!memcmp(match.wall, next, n) && left < 45) return;   // already built for the next minute
-  if (memcmp(match.wall, cur, n)) {                        // boot, tap or clock correction
-    match.plan(cur);
-    match.start(now);
-    prepared = false;
-    return;
-  }
-  if (!memcmp(cur, next, n)) return;
-  if (!prepared || memcmp(preparedFor, next, n)) {
-    match.plan(next);
-    memcpy(preparedFor, next, n);
-    prepared = true;
-  }
-  if (left <= match.settleTime() + 0.05f) {                // the last ball lands at second 00
-    match.start(now);
-    prepared = false;
-  }
+void Camera::update(double now, bool out) {
+  float dt = (float)(now - last);
+  last = now;
+  if (!(dt > 0)) return;
+  if (dt > 0.1f) dt = 0.1f;                                // first call, clock correction
+  quiet = out ? 0 : quiet + dt;
+  if (out) pos -= dt / ZOOM_S;
+  else if (quiet > STAY_S) pos += dt / ZOOM_S;
+  pos = pos < 0 ? 0 : pos > 1 ? 1 : pos;
 }
 
-void Director::rebuild(double now) {
-  if (match.busy()) return;
-  const uint32_t blank[COLUMNS] = {0};
-  match.plan(blank);
-  match.start(now);
-  prepared = false;
+void Director::update(double now) {
+  match.retire(now);
+  bool out = true;                                         // see the whole pitch
+  if (!match.busy()) {
+    long long minute = (long long)(now / 60) * 60;
+    float left = (float)(minute + 60 - now);
+    uint32_t cur[COLUMNS], next[COLUMNS];
+    faceAt(minute, cur);
+    faceAt(minute + 60, next);
+    const size_t n = sizeof cur;
+    if (wipe) {
+      if (camera.isOut()) {
+        const uint32_t blank[COLUMNS] = {0};
+        match.plan(blank);
+        match.start(now);
+        wipe = prepared = false;
+      }
+    } else if (!memcmp(match.wall, next, n) && left < 45) {
+      out = false;                                         // already built for the next minute
+    } else if (memcmp(match.wall, cur, n)) {               // boot, tap or clock correction
+      if (camera.isOut()) {
+        match.plan(cur);
+        match.start(now);
+        prepared = false;
+      }
+    } else if (!memcmp(cur, next, n)) {
+      out = false;
+    } else {
+      if (!prepared || memcmp(preparedFor, next, n)) {
+        match.plan(next);
+        memcpy(preparedFor, next, n);
+        prepared = true;
+      }
+      const float kickOff = match.settleTime() + 0.05f;    // the last ball lands at second 00
+      if (left <= kickOff) {
+        match.start(now);
+        prepared = false;
+      }
+      out = left <= kickOff + Camera::LEAD_S;
+    }
+  }
+  camera.update(now, out || hold);
+}
+
+void Director::rebuild(double) {
+  if (!match.busy()) wipe = true;
 }
 
 // ---------------------------------------------------------------- hidden test mode
@@ -336,6 +359,7 @@ void Demo::start(Director& d, double now) {
   t = 0;
   pause = 0;
   celebrating = -1;
+  partied = false;
 }
 
 void Demo::stop(Director& d) {
@@ -355,19 +379,25 @@ void Demo::update(Director& d, double dt) {
   if (!active()) return;
   t += dt * SPEED;
   d.match.retire(t);
-  if (d.match.busy()) return;
+  if (d.match.busy()) { d.camera.update(t, true); return; }
   if (celebrating >= 0) {                     // at normal speed
+    d.camera.update(t, true);
     celebrating += (float)dt;
     if (celebrating < PARTY_S) return;
     celebrating = -1;
+    pause = 0;
+    partied = true;
   }
-  pause += (float)(dt * SPEED);
-  if (pause < 1.5f) return;                   // show the result for a moment
-  if (step > 0 && TOUR[step - 1] >= 0 && TOUR[step - 1] % 100 == 0 && pause < 100) {
-    pause = 100;                              // a full hour: celebrate it once
+  const int shown = step > 0 ? TOUR[step - 1] : -1;
+  if (shown >= 0 && shown % 100 == 0 && !partied) {   // a full hour: celebrate it once
     celebrating = 0;
     return;
   }
+  pause += (float)(dt * SPEED);
+  const float show = shown < 0 ? 0.6f : Camera::STAY_S + Camera::ZOOM_S + 2;   // zoom in and look at it
+  d.camera.update(t, shown < 0 || pause > show);
+  if (pause <= show || !d.camera.isOut()) return;
+  partied = false;
   pause = 0;
   if (step >= TOUR_STEPS) { step = -1; return; }
   int v = TOUR[step];
@@ -382,14 +412,25 @@ void Demo::update(Director& d, double dt) {
 }
 
 // ---------------------------------------------------------------- rendering
-void drawBall(Canvas& c, int x, int y, uint8_t spin, bool day) {
+void drawBall(Canvas& c, int x, int y, uint8_t spin, bool day, bool big) {
   // 9x9: . nothing, o rim, w white, k black patch. Four turns, so a flying ball rolls.
   static const char* const ART[2][9] = {
     {"..ooooo..", ".owwwwwo.", "owwwwwwwo", "owwkkkwwo", "owwkkkwwo", "owwwkwwwo", "owwwwwwwo", ".okwwwko.", "..ooooo.."},
     {"..ooooo..", ".owkkwwo.", "owwwkwwwo", "owwwwwwwo", "okwwwwwko", "okkwwwkko", "owwwwwwwo", ".owwkwwo.", "..ooooo.."}};
-  if (y + 4 < c.y0 || y - 4 >= c.y0 + c.h) return;
+  static const char* const BIG[11] = {
+    "...ooooo...", "..owwwwwo..", ".owwwwwwwo.", "owwwwwwwwwo", "owwwkkkwwwo", "owwwkkkwwwo",
+    "owwwwkwwwwo", "owwwwwwwwwo", ".owkwwwkwo.", "..owwwwwo..", "...ooooo..."};
+  if (y + 5 < c.y0 || y - 5 >= c.y0 + c.h) return;
   const uint16_t rim = day ? rgbBE(32, 62, 34) : rgbBE(10, 32, 22);
   const uint16_t white = day ? rgbBE(255, 255, 255) : rgbBE(250, 246, 226), black = rgbBE(35, 38, 48);
+  if (big) {                                         // zoomed in
+    for (int r = 0; r < 11; r++)
+      for (int k = 0; k < 11; k++) {
+        char a = BIG[r][k];
+        if (a != '.') c.fillRect(x - 5 + k, y - 5 + r, 1, 1, a == 'w' ? white : a == 'o' ? rim : black);
+      }
+    return;
+  }
   const char* const* art = ART[spin & 1];
   const bool flip = spin & 2;
   for (int r = 0; r < 9; r++)
@@ -418,17 +459,18 @@ void tinyNumber(Canvas& c, int cx, int y, int n, uint16_t col) {   // 3x5 digits
 }
 
 // A goal at the end of the pitch, seen from the side line: the mouth faces the middle.
-void goal(Canvas& c, bool right, bool day) {
+void goal(Canvas& c, bool right, bool day, const View& v) {
   const uint16_t post = day ? rgbBE(250, 250, 250) : rgbBE(215, 222, 235);
   const uint16_t net = day ? rgbBE(150, 200, 142) : rgbBE(78, 118, 96);
-  const int y = MID_Y - GOAL_H / 2;
-  auto box = [&](int x, int yy, int w, int h, uint16_t col) { c.fillRect(right ? SCR_W - x - w : x, yy, w, h, col); };
+  const int off = v.edgeX(0), y = v.Y(MID_Y) - GOAL_H / 2;    // off = how far it slid out
+  if (off <= -GOAL_W - 2) return;
+  auto box = [&](int x, int yy, int w, int h, uint16_t col) { c.fillRect(right ? SCR_W - x - off - w : x + off, yy, w, h, col); };
   box(0, y, GOAL_W, GOAL_H, day ? rgbBE(46, 122, 50) : rgbBE(14, 58, 36));
   for (int x = 2; x < GOAL_W - 2; x += 4) box(x, y, 1, GOAL_H, net);
   for (int j = 4; j < GOAL_H; j += 4) box(0, y + j, GOAL_W, 1, net);
   for (int k = 0; k < 4; k++) {                      // spare balls
     static const int8_t AT[4][2] = {{5, -28}, {4, -8}, {5, 12}, {4, 30}};
-    drawBall(c, right ? SCR_W - 1 - AT[k][0] : AT[k][0], MID_Y + AT[k][1], (uint8_t)k, day);
+    drawBall(c, right ? SCR_W - 1 - off - AT[k][0] : off + AT[k][0], v.Y(MID_Y) + AT[k][1], (uint8_t)k, day);
   }
   box(0, y - 2, GOAL_W, 2, post);
   box(0, y + GOAL_H, GOAL_W, 2, post);
@@ -463,7 +505,7 @@ void celebration(Canvas& c, float t, const Kit& k, const uint8_t* logo) {
   if (t < 0.5f) y = mix(-60, MID_Y, (t / 0.5f) * (t / 0.5f));
   else if (t < 1.3f) y = MID_Y - 26 * sinf(PI_F * (t - 0.5f) / 0.8f) * (1.3f - t) / 0.8f;
   else if (t > PARTY_S - 0.5f) y = mix(MID_Y, -60, clamp01((t - PARTY_S + 0.5f) / 0.5f));
-  drawLogo(c, 160, (int)y, true, logo, k);
+  drawLogo(c, 160, (int)y, LOGO_L, logo, k);
 }
 }  // namespace
 
@@ -536,28 +578,36 @@ void drawPlayer(Canvas& c, int index, const Pose& p, const Kit& k, double now) {
   }
 }
 
+Pose seen(Pose p, const View& v) {
+  p.x = p.home ? v.edgeX(p.x) : v.X(p.x);
+  p.y = v.Y(p.y);
+  return p;
+}
+
 void drawScene(Canvas& c, const Frame& f, const Header& h, const Kit& k, const uint8_t* logo, double now) {
-  const bool day = h.sky.day >= 0.5f, party = h.party >= 0;
-  drawScenery(c, h.sky, k, now, party);
-  drawLogo(c, 160, MID_Y, false, logo, k);
-  goal(c, false, day);
-  goal(c, true, day);
+  const bool day = h.sky.day >= 0.5f, party = h.party >= 0, big = f.view.z > 0.6f;
+  const View& v = f.view;
+  drawScenery(c, h.sky, k, v, now, party);
+  drawLogo(c, 160, v.Y(MID_Y), LOGO_S + (int)lroundf(4 * v.z) * 2, logo, k);
+  goal(c, false, day, v);
+  goal(c, true, day, v);
   scoreboard(c, h.alarm, day, k);
   if (h.synced && fmod(now, 2.0) < 1.0) {            // colon: two balls, blinking
-    drawBall(c, 160, ROW0 + 3 * PITCH, 0, day);
-    drawBall(c, 160, ROW0 + 9 * PITCH, 0, day);
+    drawBall(c, 160, v.Y(ROW0 + 3 * PITCH), 0, day, big);
+    drawBall(c, 160, v.Y(ROW0 + 9 * PITCH), 0, day, big);
   }
   for (int i = 0; i < COLUMNS; i++)
     for (int s = 0; s < SLOTS; s++) {
       int dx, y;
       slotPos(s, dx, y);
-      if (f.wall[i] >> s & 1) drawBall(c, COL_X[i] + dx, y, 0, day);
+      if (f.wall[i] >> s & 1) drawBall(c, v.X(COL_X[i] + dx), v.Y(y), 0, day, big);
     }
   int order[PLAYERS] = {0, 1, 2, 3};                 // the nearest player is drawn last
   for (int i = 1; i < PLAYERS; i++)
     for (int j = i; j > 0 && f.pose[order[j]].y < f.pose[order[j - 1]].y; j--) std::swap(order[j], order[j - 1]);
   for (int i : order) {
-    Pose p = f.pose[i];
+    Pose p = seen(f.pose[i], v);
+    if (p.x < -20 || p.x > SCR_W + 20) continue;     // zoomed in
     if (party && p.home) p.cheering = true;
     float jug = (float)fmod(now + i * 13.0, 52.0);   // somebody with nothing to do juggles a ball
     if (p.home && !party && !p.cheering && jug < 4.2f) {
@@ -569,7 +619,7 @@ void drawScene(Canvas& c, const Frame& f, const Header& h, const Kit& k, const u
     }
     drawPlayer(c, i, p, k, now);
   }
-  for (int i = 0; i < f.flying; i++) drawBall(c, f.fly[i].x, f.fly[i].y, f.fly[i].spin, day);
+  for (int i = 0; i < f.flying; i++) drawBall(c, v.X(f.fly[i].x), v.Y(f.fly[i].y), f.fly[i].spin, day);
   if (party) celebration(c, h.party, k, logo);
 
   const uint16_t ink = day ? rgbBE(15, 40, 80) : rgbBE(200, 210, 232);

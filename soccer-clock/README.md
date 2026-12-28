@@ -11,6 +11,8 @@ where the new time needs them.
   your phone. The stand, boards and confetti follow. Default: Vejle Boldklub, red and white.
 - **Your logo** in the centre circle, and large at every goal celebration. Until you upload one, a
   shield with the club's initials is shown.
+- **Zoom.** Between the changes the camera is close: only the digits, the grass and the supporters. It zooms
+  out to show the whole pitch when the players go to work, and back in afterwards.
 - **Two goals**, one at each end, with two players in front of each. Balls that are not needed are shot
   into a goal; missing balls are fetched out of one.
 - **On time.** The last ball lands at :00. **Every full hour is a goal**, with confetti.

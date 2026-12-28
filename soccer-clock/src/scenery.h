@@ -3,6 +3,7 @@
 #pragma once
 #include "canvas.h"
 #include "kit.h"
+#include "view.h"
 
 struct Sky {
   float day = 0;      // 0 = night, 1 = full daylight, in between at dawn/dusk
@@ -10,4 +11,4 @@ struct Sky {
 };
 Sky skyAt(long long epoch);                       // from the sun's elevation at SITE_LAT/LON
 float sunElevation(long long epoch, float* hourAngleDeg = nullptr);   // degrees
-void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, double anim, bool party);
+void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, const View& v, double anim, bool party);

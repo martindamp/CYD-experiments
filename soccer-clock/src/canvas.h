@@ -88,22 +88,42 @@ struct Canvas {
     }
   }
 
+  // Lay one picture pixel (RGB565 big endian + alpha) over p.
+  static void blend(uint16_t& p, uint16_t fg, int a) {
+    if (a < 8) return;
+    if (a < 248) {
+      uint16_t bg = swap16(p);
+      auto mix = [a](int f, int b) { return (f * a + b * (255 - a)) / 255; };
+      fg = (uint16_t)(mix(fg >> 11, bg >> 11) << 11 | mix(fg >> 5 & 63, bg >> 5 & 63) << 5 |
+                      mix(fg & 31, bg & 31));
+    }
+    p = swap16(fg);
+  }
+
+  // Square picture of n x n pixels drawn smaller, at size s: average of four samples per pixel.
+  void imageScaled(int x, int y, int s, const uint8_t* px, int n) {
+    for (int yy = max(y, y0); yy < min(y + s, y0 + h); ++yy) {
+      uint16_t* p = row(yy);
+      for (int xx = max(x, x0); xx < min(x + s, x0 + w); ++xx) {
+        int r = 0, g = 0, b = 0, a = 0;
+        for (int k = 0; k < 4; ++k) {
+          int u = ((xx - x) * 4 + 1 + (k & 1) * 2) * n / (4 * s), v = ((yy - y) * 4 + 1 + (k >> 1) * 2) * n / (4 * s);
+          const uint8_t* q = px + (v * n + u) * 3;
+          int c = q[0] << 8 | q[1], al = q[2];
+          r += (c >> 11) * al; g += (c >> 5 & 63) * al; b += (c & 31) * al; a += al;
+        }
+        if (a) blend(p[xx], (uint16_t)((r / a) << 11 | (g / a) << 5 | (b / a)), a / 4);
+      }
+    }
+  }
+
   // Picture with 3 bytes per pixel: RGB565 (big endian) and alpha.
   void image(int x, int y, int ww, int hh, const uint8_t* px) {
     for (int yy = max(y, y0); yy < min(y + hh, y0 + h); ++yy) {
       uint16_t* p = row(yy);
       for (int xx = max(x, x0); xx < min(x + ww, x0 + w); ++xx) {
         const uint8_t* s = px + ((yy - y) * ww + xx - x) * 3;
-        int a = s[2];
-        if (a < 8) continue;
-        uint16_t fg = (uint16_t)(s[0] << 8 | s[1]);
-        if (a < 248) {
-          uint16_t bg = swap16(p[xx]);
-          auto mix = [a](int f, int b) { return (f * a + b * (255 - a)) / 255; };
-          fg = (uint16_t)(mix(fg >> 11, bg >> 11) << 11 | mix(fg >> 5 & 63, bg >> 5 & 63) << 5 |
-                          mix(fg & 31, bg & 31));
-        }
-        p[xx] = swap16(fg);
+        blend(p[xx], (uint16_t)(s[0] << 8 | s[1]), s[2]);
       }
     }
   }
