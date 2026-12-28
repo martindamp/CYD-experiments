@@ -148,6 +148,8 @@ int main() {
   {
     Settings s;
     CHECK(tapSettings(s, 270, 10) == ACT_ALARM, "alarm button");
+    CHECK(hitsAlarmBox(160, 205) && !hitsAlarmBox(40, 205) && !hitsAlarmBox(212, 205) && !hitsAlarmBox(160, 100),
+          "alarm container touch area");
     CHECK(tapAlarmSettings(s, 170, 73) == ACT_CHANGED && s.alarmHour == 6 && s.alarmOn, "hour -");
     CHECK(tapAlarmSettings(s, 300, 103) == ACT_CHANGED && s.alarmMin == 1, "minute +");
     auto at = [&](Alarm& a, long long e) { time_t t = (time_t)e; struct tm l; localtime_r(&t, &l); return a.update(s, e, l); };

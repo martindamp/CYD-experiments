@@ -521,9 +521,27 @@ void drawColumn(Canvas& c, int index, const Pose& p, double now, bool daytime) {
   }
 }
 
+namespace {
+void alarmBox(Canvas& c, bool armed, bool daytime) {
+  const uint16_t body = armed ? (daytime ? rgbBE(40, 135, 70) : rgbBE(30, 105, 60))
+                              : (daytime ? rgbBE(70, 90, 120) : rgbBE(45, 58, 85));
+  const uint16_t edge = daytime ? rgbBE(25, 35, 50) : rgbBE(130, 145, 180);
+  const uint16_t ink = armed ? rgbBE(255, 255, 255) : rgbBE(215, 222, 235);
+  c.fillRect(BOX_X, BOX_Y, BOX_W, BOX_H, body);
+  c.fillRect(BOX_X, BOX_Y, BOX_W, 3, edge);                       // roof and base rails
+  c.fillRect(BOX_X, BOX_Y + BOX_H - 3, BOX_W, 3, edge);
+  c.fillRect(BOX_X, BOX_Y, 2, BOX_H, edge);                       // corner posts
+  c.fillRect(BOX_X + BOX_W - 2, BOX_Y, 2, BOX_H, edge);
+  const char* state = armed ? "ON" : "OFF";
+  c.text(BOX_X + BOX_W / 2 - Canvas::textW("ALARM", 1) / 2, BOX_Y + 6, "ALARM", ink);
+  c.text(BOX_X + BOX_W / 2 - Canvas::textW(state, 1) / 2, BOX_Y + 17, state, ink);
+}
+}  // namespace
+
 void drawScene(Canvas& c, const Pose pose[COLUMNS], const Header& h, double now) {
   const bool daytime = h.sky.day >= 0.5f;
   drawScenery(c, h.sky, now);
+  alarmBox(c, h.alarm[0] != 0, daytime);
   for (int i = 0; i < COLUMNS; i++) drawColumn(c, i, pose[i], now, daytime);
   for (int i = 0; i < COLUMNS; i++)               // thrown bars go in front of everything
     if (pose[i].flying) litBar(c, pose[i].barX, pose[i].barY, pose[i].barAngle, daytime);

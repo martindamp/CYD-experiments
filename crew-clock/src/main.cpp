@@ -29,6 +29,7 @@ static Settings            settings;
 enum Screen : uint8_t { CLOCK, SETTINGS, ALARM };
 static Screen              screen = CLOCK;
 static Alarm               alarmClock;
+static Screen              alarmFrom = SETTINGS;   // where BACK on the alarm page goes
 static uint32_t            settingsTouched = 0, previewUntil = 0;
 static int                 previewLevel = 0;
 
@@ -221,6 +222,7 @@ void loop() {
           saveSettings();
         } else if (act == ACT_ALARM) {
           screen = ALARM;
+          alarmFrom = SETTINGS;
         } else if (act == ACT_UPDATE) {
           saveSettings();                       // an update reboots
           netCheckAndUpdate(FW_VERSION_SEM);
@@ -233,11 +235,15 @@ void loop() {
         applyBacklight();
       } else if (screen == ALARM) {
         SettingsAction act = tapAlarmSettings(settings, x, y);
-        if (act == ACT_BACK) { screen = SETTINGS; saveSettings(); }
+        if (act == ACT_BACK) { screen = alarmFrom; saveSettings(); }
         if (act == ACT_TEST) { alarmClock.test((long long)now); applyBacklight(); }
       } else if (x > 260 && y < 45) {           // gear
         demo.stop(director);
         screen = SETTINGS;
+      } else if (hitsAlarmBox(x, y)) {          // the container: straight to the alarm page
+        demo.stop(director);
+        screen = ALARM;
+        alarmFrom = CLOCK;
       } else if (x < 110 && y < 45) {           // invisible test button on the date
         if (demo.active()) demo.stop(director);
         else demo.start(director, now);

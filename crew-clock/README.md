@@ -20,7 +20,8 @@ fetched from the floor hatch when more are needed, and dropped back when there a
 - **Tap** the clock to rebuild it. Night dimming is set in the settings.
 - **Settings** (gear, top right): day and night brightness, when to dim, scenery (follows the sun /
   day / night), colours (soft / normal / vivid), flip the screen. Saved on the device.
-- **Alarm** (gear, then ALARM): time, repeat (every day / weekdays / weekend / once). The screen
+- **Alarm**: tap the site container between the hours and minutes (it says ALARM ON / OFF),
+  or gear, then ALARM. Set time, repeat (every day / weekdays / weekend / once). The screen
   flashes until STOP or SNOOZE (9 min), at most 10 minutes. Also beeps on the speaker connector
   (`SPEAK`, GPIO 26) if an 8 ohm speaker is plugged in.
 
