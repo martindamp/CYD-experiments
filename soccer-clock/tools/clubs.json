@@ -1682,5 +1682,847 @@
     "Zulte Waregem"
    ]
   ]
+ },
+ "4330": {
+  "name": "Scottish Premier League",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    133638,
+    "Aberdeen"
+   ],
+   [
+    133647,
+    "Celtic"
+   ],
+   [
+    133942,
+    "Dundee"
+   ],
+   [
+    133644,
+    "Dundee United"
+   ],
+   [
+    133838,
+    "Falkirk"
+   ],
+   [
+    133643,
+    "Heart of Midlothian"
+   ],
+   [
+    133646,
+    "Hibernian"
+   ],
+   [
+    133645,
+    "Kilmarnock"
+   ],
+   [
+    133640,
+    "Motherwell"
+   ],
+   [
+    133642,
+    "Rangers"
+   ],
+   [
+    133639,
+    "St Johnstone"
+   ],
+   [
+    133649,
+    "St Mirren"
+   ]
+  ]
+ },
+ "4395": {
+  "name": "Scottish Championship",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    134251,
+    "Arbroath"
+   ],
+   [
+    134135,
+    "Ayr United"
+   ],
+   [
+    133648,
+    "Dunfermline Athletic"
+   ],
+   [
+    134132,
+    "Greenock Morton"
+   ],
+   [
+    133641,
+    "Inverness Caledonian Thistle"
+   ],
+   [
+    134133,
+    "Livingston"
+   ],
+   [
+    134134,
+    "Partick Thistle"
+   ],
+   [
+    138105,
+    "Queen's Park"
+   ],
+   [
+    134793,
+    "Raith Rovers"
+   ],
+   [
+    134467,
+    "Stenhousemuir"
+   ]
+  ]
+ },
+ "4344": {
+  "name": "Portuguese Primeira Liga",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    138856,
+    "Académico de Viseu"
+   ],
+   [
+    143704,
+    "Alverca"
+   ],
+   [
+    134387,
+    "Arouca"
+   ],
+   [
+    134108,
+    "Benfica"
+   ],
+   [
+    134098,
+    "Braga"
+   ],
+   [
+    138864,
+    "Casa Pia"
+   ],
+   [
+    134106,
+    "Estoril Praia"
+   ],
+   [
+    140008,
+    "Estrela Amadora"
+   ],
+   [
+    136854,
+    "Famalicao"
+   ],
+   [
+    134113,
+    "Gil Vicente"
+   ],
+   [
+    134023,
+    "Marítimo"
+   ],
+   [
+    134112,
+    "Moreirense"
+   ],
+   [
+    134109,
+    "Nacional de Madeira"
+   ],
+   [
+    134114,
+    "Porto"
+   ],
+   [
+    134107,
+    "Rio Ave"
+   ],
+   [
+    136192,
+    "Santa Clara"
+   ],
+   [
+    135708,
+    "Sporting CP"
+   ],
+   [
+    134115,
+    "Vitória de Guimarães"
+   ]
+  ]
+ },
+ "4339": {
+  "name": "Turkish Super Lig",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    135676,
+    "Alanyaspor"
+   ],
+   [
+    138959,
+    "Amed"
+   ],
+   [
+    133794,
+    "Beşiktaş"
+   ],
+   [
+    134272,
+    "Erzurumspor"
+   ],
+   [
+    138977,
+    "Eyüpspor"
+   ],
+   [
+    133807,
+    "Fenerbahçe"
+   ],
+   [
+    133804,
+    "Galatasaray"
+   ],
+   [
+    138092,
+    "Gaziantep"
+   ],
+   [
+    133798,
+    "Gençlerbirliği"
+   ],
+   [
+    135891,
+    "Göztepe"
+   ],
+   [
+    134589,
+    "İstanbul Başakşehir"
+   ],
+   [
+    133834,
+    "Kasımpaşa"
+   ],
+   [
+    133870,
+    "Kocaelispor"
+   ],
+   [
+    133835,
+    "Konyaspor"
+   ],
+   [
+    133885,
+    "Rizespor"
+   ],
+   [
+    133797,
+    "Samsunspor"
+   ],
+   [
+    133796,
+    "Trabzonspor"
+   ],
+   [
+    138951,
+    "Çorum"
+   ]
+  ]
+ },
+ "4336": {
+  "name": "Greek Super League 1",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    133753,
+    "AEK Athens"
+   ],
+   [
+    133742,
+    "Aris"
+   ],
+   [
+    133752,
+    "Asteras Tripolis"
+   ],
+   [
+    133744,
+    "Atromitos"
+   ],
+   [
+    144154,
+    "Iraklis 1908"
+   ],
+   [
+    134275,
+    "Kalamata"
+   ],
+   [
+    144147,
+    "Kifisia"
+   ],
+   [
+    133755,
+    "Levadiakos"
+   ],
+   [
+    133743,
+    "OFI"
+   ],
+   [
+    133754,
+    "Olympiacos"
+   ],
+   [
+    133746,
+    "Panathinaikos"
+   ],
+   [
+    133751,
+    "Panetolikos"
+   ],
+   [
+    133749,
+    "PAOK"
+   ],
+   [
+    136853,
+    "Volos"
+   ]
+  ]
+ },
+ "4422": {
+  "name": "Polish Ekstraklasa",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    135294,
+    "Cracovia"
+   ],
+   [
+    142467,
+    "GKS Katowice"
+   ],
+   [
+    135296,
+    "Górnik Zabrze"
+   ],
+   [
+    135297,
+    "Jagiellonia Białystok"
+   ],
+   [
+    135298,
+    "Korona Kielce"
+   ],
+   [
+    134010,
+    "Lech Poznań"
+   ],
+   [
+    133992,
+    "Legia Warsaw"
+   ],
+   [
+    147435,
+    "Motor Lublin"
+   ],
+   [
+    135300,
+    "Piast Gliwice"
+   ],
+   [
+    135302,
+    "Pogoń Szczecin"
+   ],
+   [
+    138916,
+    "Radomiak Radom"
+   ],
+   [
+    137670,
+    "Raków Częstochowa"
+   ],
+   [
+    134489,
+    "Widzew Łódź"
+   ],
+   [
+    152462,
+    "Wieczysta Kraków"
+   ],
+   [
+    135303,
+    "Wisła Kraków"
+   ],
+   [
+    135659,
+    "Wisła Płock"
+   ],
+   [
+    135496,
+    "Zagłębie Lubin"
+   ],
+   [
+    133952,
+    "Śląsk Wrocław"
+   ]
+  ]
+ },
+ "4621": {
+  "name": "Austrian Bundesliga",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    139425,
+    "Austria Lustenau"
+   ],
+   [
+    134390,
+    "Austria Vienna"
+   ],
+   [
+    139415,
+    "Grazer AK"
+   ],
+   [
+    137261,
+    "LASK"
+   ],
+   [
+    134021,
+    "Rapid Vienna"
+   ],
+   [
+    133970,
+    "Red Bull Salzburg"
+   ],
+   [
+    137742,
+    "SCR Altach"
+   ],
+   [
+    137743,
+    "Sturm Graz"
+   ],
+   [
+    133993,
+    "SV Ried"
+   ],
+   [
+    137805,
+    "TSV Hartberg"
+   ],
+   [
+    137252,
+    "Wolfsberger AC"
+   ],
+   [
+    137807,
+    "WSG Tirol"
+   ]
+  ]
+ },
+ "4675": {
+  "name": "Swiss Super League",
+  "season": "2026-2027",
+  "clubs": [
+   [
+    133957,
+    "Basel"
+   ],
+   [
+    134391,
+    "Grasshoppers"
+   ],
+   [
+    138990,
+    "Lausanne-Sport"
+   ],
+   [
+    136037,
+    "Lugano"
+   ],
+   [
+    134123,
+    "Luzern"
+   ],
+   [
+    133991,
+    "Servette"
+   ],
+   [
+    135947,
+    "Sion"
+   ],
+   [
+    134406,
+    "St. Gallen"
+   ],
+   [
+    134394,
+    "Thun"
+   ],
+   [
+    134320,
+    "Vaduz"
+   ],
+   [
+    134001,
+    "Young Boys"
+   ],
+   [
+    134396,
+    "Zürich"
+   ]
+  ]
+ },
+ "4346": {
+  "name": "American Major League Soccer",
+  "season": "2026",
+  "clubs": [
+   [
+    135851,
+    "Atlanta United"
+   ],
+   [
+    140079,
+    "Austin FC"
+   ],
+   [
+    134150,
+    "CF Montréal"
+   ],
+   [
+    140078,
+    "Charlotte FC"
+   ],
+   [
+    134154,
+    "Chicago Fire"
+   ],
+   [
+    134794,
+    "Colorado Rapids"
+   ],
+   [
+    134152,
+    "Columbus Crew"
+   ],
+   [
+    134145,
+    "DC United"
+   ],
+   [
+    136688,
+    "FC Cincinnati"
+   ],
+   [
+    134146,
+    "FC Dallas"
+   ],
+   [
+    134144,
+    "Houston Dynamo"
+   ],
+   [
+    137699,
+    "Inter Miami"
+   ],
+   [
+    134153,
+    "LA Galaxy"
+   ],
+   [
+    136050,
+    "Los Angeles FC"
+   ],
+   [
+    135852,
+    "Minnesota United"
+   ],
+   [
+    137700,
+    "Nashville SC"
+   ],
+   [
+    134159,
+    "New England Revolution"
+   ],
+   [
+    134630,
+    "New York City FC"
+   ],
+   [
+    134156,
+    "New York Red Bulls"
+   ],
+   [
+    135292,
+    "Orlando City"
+   ],
+   [
+    134142,
+    "Philadelphia Union"
+   ],
+   [
+    134155,
+    "Portland Timbers"
+   ],
+   [
+    134158,
+    "Real Salt Lake"
+   ],
+   [
+    150261,
+    "San Diego FC"
+   ],
+   [
+    134157,
+    "San Jose Earthquakes"
+   ],
+   [
+    134149,
+    "Seattle Sounders"
+   ],
+   [
+    134143,
+    "Sporting Kansas City"
+   ],
+   [
+    147062,
+    "St. Louis City SC"
+   ],
+   [
+    134148,
+    "Toronto FC"
+   ],
+   [
+    134147,
+    "Vancouver Whitecaps"
+   ]
+  ]
+ },
+ "4351": {
+  "name": "Brazilian Serie A",
+  "season": "2026",
+  "clubs": [
+   [
+    134297,
+    "Athletico Paranaense"
+   ],
+   [
+    134299,
+    "Atlético Mineiro"
+   ],
+   [
+    134293,
+    "Bahia"
+   ],
+   [
+    134285,
+    "Botafogo"
+   ],
+   [
+    134736,
+    "Bragantino"
+   ],
+   [
+    134464,
+    "Chapecoense"
+   ],
+   [
+    134284,
+    "Corinthians"
+   ],
+   [
+    134298,
+    "Coritiba"
+   ],
+   [
+    134294,
+    "Cruzeiro"
+   ],
+   [
+    134287,
+    "Flamengo"
+   ],
+   [
+    134296,
+    "Fluminense"
+   ],
+   [
+    134288,
+    "Grêmio"
+   ],
+   [
+    134281,
+    "Internacional"
+   ],
+   [
+    141181,
+    "Mirassol"
+   ],
+   [
+    134465,
+    "Palmeiras"
+   ],
+   [
+    137818,
+    "Remo"
+   ],
+   [
+    134286,
+    "Santos"
+   ],
+   [
+    134291,
+    "São Paulo"
+   ],
+   [
+    134282,
+    "Vasco da Gama"
+   ],
+   [
+    134280,
+    "Vitória"
+   ]
+  ]
+ },
+ "4406": {
+  "name": "Argentinian Primera Division",
+  "season": "2026",
+  "clubs": [
+   [
+    135150,
+    "Aldosivi"
+   ],
+   [
+    135151,
+    "Argentinos Juniors"
+   ],
+   [
+    135681,
+    "Atlético Tucumán"
+   ],
+   [
+    135154,
+    "Banfield"
+   ],
+   [
+    137771,
+    "Barracas Central"
+   ],
+   [
+    135155,
+    "Belgrano"
+   ],
+   [
+    135156,
+    "Boca Juniors"
+   ],
+   [
+    137603,
+    "Central Córdoba de Santiago del Estero"
+   ],
+   [
+    135159,
+    "Defensa y Justicia"
+   ],
+   [
+    137782,
+    "Deportivo Riestra"
+   ],
+   [
+    135160,
+    "Estudiantes de La Plata"
+   ],
+   [
+    137773,
+    "Estudiantes de Río Cuarto"
+   ],
+   [
+    135161,
+    "Gimnasia y Esgrima de La Plata"
+   ],
+   [
+    137778,
+    "Gimnasia y Esgrima de Mendoza"
+   ],
+   [
+    135163,
+    "Huracán"
+   ],
+   [
+    135164,
+    "Independiente"
+   ],
+   [
+    137777,
+    "Independiente Rivadavia"
+   ],
+   [
+    137786,
+    "Instituto"
+   ],
+   [
+    135165,
+    "Lanús"
+   ],
+   [
+    135166,
+    "Newell's Old Boys"
+   ],
+   [
+    137775,
+    "Platense"
+   ],
+   [
+    135170,
+    "Racing Club"
+   ],
+   [
+    135171,
+    "River Plate"
+   ],
+   [
+    135172,
+    "Rosario Central"
+   ],
+   [
+    135173,
+    "San Lorenzo"
+   ],
+   [
+    135175,
+    "Sarmiento"
+   ],
+   [
+    136674,
+    "Talleres de Córdoba"
+   ],
+   [
+    135177,
+    "Tigre"
+   ],
+   [
+    135178,
+    "Unión"
+   ],
+   [
+    135179,
+    "Vélez Sarsfield"
+   ]
+  ]
  }
 }

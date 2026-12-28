@@ -92,4 +92,6 @@ One folder per experiment; everything (code, comments, UI) in English.
   uses up the request limit of the whole internet connection, so a clock on the same network gets nothing meanwhile.
 - Never commit a real club logo: the repo and the site are public.
 - Unix time + a `float` loses the seconds; keep such sums in `double`.
+- `case/` = 3D-printed stadium case; `stadium-case.sc` (SolidCraft) is the source, `build_steps.py` writes the steps that build it.
+  Cuts must start outside a surface, not exactly in it. Set the print faces again before exporting (they are not saved).
 - `tools/sim/render.sh` as in crew-clock; `LOGO=/path/logo.bin` draws with an uploaded logo.
