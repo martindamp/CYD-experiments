@@ -4,10 +4,12 @@
 #include <TFT_eSPI.h>
 #include <SPI.h>
 #include <XPT2046_Touchscreen.h>
+#include <Preferences.h>
 #include <sys/time.h>
 #include "board.h"
 #include "crew.h"
 #include "net.h"
+#include "settings.h"
 
 #if __has_include("build_version.h")
 #include "build_version.h"            // generated in CI from VERSION
@@ -23,6 +25,10 @@ static Director            director;
 static Header              header;
 static Demo                demo;
 static uint32_t            statusSince = 0;
+static Settings            settings;
+static bool                inSettings = false;
+static uint32_t            settingsTouched = 0, previewUntil = 0;
+static int                 previewLevel = 0;
 
 static uint16_t stripBuf[2][SCR_W * STRIP_H];   // static = DMA capable
 
@@ -32,7 +38,65 @@ static double nowSeconds() {
   return tv.tv_sec + tv.tv_usec / 1e6;
 }
 
+static void loadSettings() {
+  Preferences p;
+  p.begin("crewclk", true);
+  if (p.getBytesLength("s") == sizeof settings) p.getBytes("s", &settings, sizeof settings);
+  p.end();
+  settings.sanitize();
+}
+
+static void saveSettings() {                    // only when leaving the screen (spares flash)
+  Settings old;
+  Preferences p;
+  p.begin("crewclk", false);
+  if (p.getBytesLength("s") == sizeof old) p.getBytes("s", &old, sizeof old);
+  if (p.getBytesLength("s") != sizeof old || memcmp(&old, &settings, sizeof old))
+    p.putBytes("s", &settings, sizeof settings);
+  p.end();
+}
+
+static void applyRotation() {
+  tft.dmaWait();
+  tft.setRotation(settings.flip ? 3 : 1);
+}
+
+static void applyBacklight() {
+  int level = settings.brightDay;
+  if (previewUntil && (int32_t)(previewUntil - millis()) > 0) {
+    level = previewLevel;                       // show the level being adjusted
+  } else {
+    previewUntil = 0;
+    double now = nowSeconds();
+    if (now > 1700000000) {
+      time_t t = (time_t)now;
+      struct tm l;
+      localtime_r(&t, &l);
+      if (isDimmed(settings, l.tm_hour, skyAt((long long)t).day)) level = settings.brightNight;
+    }
+  }
+  ledcWrite(0, backlightDuty(level));
+}
+
+static void pushStrip(int y, uint16_t* buf) {
+  colorFilter(buf, SCR_W * STRIP_H, settings.color);
+  tft.pushImageDMA(0, y, SCR_W, STRIP_H, buf);
+}
+
+static void renderSettings() {
+  char ip[24], info[40];
+  netInfo(ip, sizeof ip);
+  snprintf(info, sizeof info, "v%s  %s", FW_VERSION_SEM, ip);
+  if (header.status[0]) strlcpy(info, header.status, 27);   // update progress
+  for (int y = 0, k = 0; y < SCR_H; y += STRIP_H, k ^= 1) {
+    Canvas c; c.attach(stripBuf[k], 0, y, SCR_W, STRIP_H);
+    drawSettings(c, settings, info);
+    pushStrip(y, stripBuf[k]);
+  }
+}
+
 static void renderFrame() {
+  if (inSettings) { renderSettings(); return; }
   double now = demo.active() ? demo.clock() : nowSeconds();
   double anim = millis() / 1000.0;              // blinking/walking, independent of NTP
   Header shown = header;
@@ -41,12 +105,14 @@ static void renderFrame() {
     shown.synced = true;
     strlcpy(shown.status, "TEST", sizeof shown.status);
   }
+  if (settings.theme != THEME_AUTO) shown.sky.day = settings.theme == THEME_DAY ? 1 : 0;
+  if (demo.active()) shown.sky = demo.sky();    // the tour shows both day and night
   Pose pose[COLUMNS];
   for (int i = 0; i < COLUMNS; i++) pose[i] = director.col[i].pose(now);
   for (int y = 0, k = 0; y < SCR_H; y += STRIP_H, k ^= 1) {
     Canvas c; c.attach(stripBuf[k], 0, y, SCR_W, STRIP_H);
     drawScene(c, pose, shown, anim);
-    tft.pushImageDMA(0, y, SCR_W, STRIP_H, stripBuf[k]);
+    pushStrip(y, stripBuf[k]);
   }
 }
 
@@ -63,13 +129,18 @@ static bool touchedNow(int& x, int& y) {
   x = map(p.x, TOUCH_MINX, TOUCH_MAXX, 0, SCR_W - 1);
   if (TOUCH_FLIP_X) x = SCR_W - 1 - x;
   y = map(p.y, 240, 3800, 0, SCR_H - 1);
+  if (settings.flip) {                          // the touch panel does not turn with the picture
+    x = SCR_W - 1 - x;
+    y = SCR_H - 1 - y;
+  }
   return true;
 }
 
 void setup() {
   Serial.begin(115200);
+  loadSettings();
   tft.init();
-  tft.setRotation(1);
+  tft.setRotation(settings.flip ? 3 : 1);
   tft.setSwapBytes(false);
   tft.initDMA();
   tft.fillScreen(TFT_BLACK);
@@ -77,7 +148,7 @@ void setup() {
 
   ledcSetup(0, 5000, 8);                        // backlight PWM (after tft.init)
   ledcAttachPin(BL_PIN, 0);
-  ledcWrite(0, BL_DAY);
+  ledcWrite(0, backlightDuty(settings.brightDay));
 
   touchSPI.begin(XPT2046_CLK, XPT2046_MISO, XPT2046_MOSI, XPT2046_CS);
   touch.begin(touchSPI);
@@ -99,12 +170,30 @@ void loop() {
   int x, y;
   if (touchedNow(x, y)) {
     if (!wasDown) {
-      if (x < 110 && y < 45) {                  // invisible test button on the date
+      if (inSettings) {
+        settingsTouched = millis();
+        SettingsAction act = tapSettings(settings, x, y);
+        if (act == ACT_DONE) {
+          inSettings = false;
+          previewUntil = 0;
+          saveSettings();
+        } else if (act == ACT_UPDATE) {
+          saveSettings();                       // an update reboots
+          netCheckAndUpdate(FW_VERSION_SEM);
+        } else if (act == ACT_PREVIEW_DAY || act == ACT_PREVIEW_NIGHT) {
+          previewLevel = act == ACT_PREVIEW_DAY ? settings.brightDay : settings.brightNight;
+          previewUntil = millis() + 2000;
+        } else if (act == ACT_CHANGED) {
+          applyRotation();
+        }
+        applyBacklight();
+      } else if (x > 260 && y < 45) {           // gear
+        demo.stop(director);
+        inSettings = true;
+        settingsTouched = millis();
+      } else if (x < 110 && y < 45) {           // invisible test button on the date
         if (demo.active()) demo.stop(director);
         else demo.start(director, now);
-      } else if (x > 250 && y < 45) {
-        demo.stop(director);
-        netCheckAndUpdate(FW_VERSION_SEM);
       } else if (header.synced && !demo.active()) {
         director.rebuild(now);
       }
@@ -121,6 +210,12 @@ void loop() {
   else if (header.synced) director.update(nowSeconds());
   lastFrame = ms;
 
+  if (inSettings && millis() - settingsTouched > 60000) {   // forgotten: back to the clock
+    inSettings = false;
+    saveSettings();
+  }
+  if (previewUntil && (int32_t)(millis() - previewUntil) >= 0) applyBacklight();
+
   if (millis() - lastSecond >= 1000) {
     lastSecond = millis();
     time_t t = (time_t)now;
@@ -129,7 +224,6 @@ void loop() {
     if (header.synced) {
       strftime(header.date, sizeof header.date, "%a %d %b %Y", &l);
       header.sky = skyAt((long long)t);
-      ledcWrite(0, l.tm_hour >= 22 || l.tm_hour < 7 ? BL_NIGHT : BL_DAY);
     }
     if (header.status[0] && millis() - statusSince > 6000) header.status[0] = 0;
     if (!header.synced && !header.status[0])
@@ -137,6 +231,7 @@ void loop() {
               sizeof header.status);
     else if (header.synced && !strcmp(header.status, "Waiting for time..."))
       header.status[0] = 0;
+    applyBacklight();
   }
   renderFrame();
 }

@@ -62,6 +62,8 @@ One folder per experiment; everything (code, comments, UI) in English.
   column may be drawn outside `COL_X +- COL_HALF` (this is why workers can never overlap).
 - `Team` plans one change for all four on a shared timeline (throws need matching THROW/CATCH steps);
   plans live in the columns, so there is no scratch copy (static DRAM is tight).
+- `src/settings.cpp` = settings model, settings screen (gear) and colour filter, hardware-free;
+  `main.cpp` stores `Settings` in NVS ("crewclk") when the screen is closed.
 - `Director` starts each change early enough that the wall is correct at second 00.
 - `tools/sim/render.sh` checks all 1440 minute changes + both DST switches and writes `docs/`.
 - `src/net.cpp` = Improv + NTP (`TZ_RULE` in `board.h`) + OTA. Use `configTzTime`, never `configTime`.

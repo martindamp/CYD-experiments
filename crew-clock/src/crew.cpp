@@ -492,6 +492,17 @@ void worker(Canvas& c, int index, const Pose& p, double now) {
 }
 }  // namespace
 
+namespace {
+void gear(Canvas& c, int x, int y, uint16_t col) {   // settings button
+  for (int k = 0; k < 8; k++) {
+    float a = k * 0.785398f;
+    c.thickLine(x, y, x + (int)lroundf(8 * cosf(a)), y + (int)lroundf(8 * sinf(a)), 3, col);
+  }
+  c.fillCircle(x, y, 6, col);
+  c.fillCircle(x, y, 2, rgbBE(20, 30, 50));
+}
+}  // namespace
+
 void drawColumn(Canvas& c, int index, const Pose& p, double now, bool daytime) {
   const int cx = COL_X[index];
   for (int s = 0; s < 7; s++)                     // empty sockets
@@ -524,9 +535,8 @@ void drawScene(Canvas& c, const Pose pose[COLUMNS], const Header& h, double now)
   }
   const uint16_t ink = daytime ? rgbBE(15, 40, 80) : rgbBE(190, 200, 225);
   c.text(6, 5, h.date, ink);
-  c.fillCircle(252, 8, 3, h.online ? rgbBE(60, 220, 110) : rgbBE(110, 110, 120));
-  c.rect(264, 1, 52, 15, ink);
-  c.text(272, 5, "UPDATE", ink);
+  c.fillCircle(284, 10, 3, h.online ? rgbBE(60, 220, 110) : rgbBE(110, 110, 120));
+  gear(c, 306, 10, ink);
   if (h.status[0]) {
     int w = Canvas::textW(h.status, 1);
     c.fillRect(160 - w / 2 - 4, 19, w + 8, 13, rgbBE(14, 18, 32));
