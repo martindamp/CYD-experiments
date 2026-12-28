@@ -108,9 +108,16 @@ private:
   float pause = 0;
 };
 
+// Site container between the hour and minute workers: shows the alarm state, tap to set it.
+constexpr int BOX_X = 130, BOX_Y = FLOOR_Y - 32, BOX_W = 60, BOX_H = 32;
+inline bool hitsAlarmBox(int x, int y) {      // generous: a fingertip is wider than the box
+  return x >= BOX_X - 10 && x < BOX_X + BOX_W + 10 && y >= BOX_Y - 20;
+}
+
 struct Header {
   char date[20] = "";
   char status[40] = "";
+  char alarm[6] = "";                         // "07:00" when the alarm is armed
   bool online = false, synced = false;
   Sky sky;
 };

@@ -14,6 +14,9 @@ frames[len(frames) * 11 // 20].save('../../docs/working.png')
 frames[-1].save('../../docs/done.png')
 for n in ('night', 'dusk', 'day'):
     Image.open('out/s_%s.ppm' % n).resize((640, 480), Image.NEAREST).save('../../docs/%s.png' % n)
+Image.open('out/settings.ppm').resize((640, 480), Image.NEAREST).save('../../docs/settings.png')
+for n in ('alarm', 'ringing'):
+    Image.open('out/%s.ppm' % n).resize((640, 480), Image.NEAREST).save('../../docs/%s.png' % n)
 day = [Image.open(p).resize((640, 480), Image.NEAREST) for p in sorted(glob.glob('out/d*.ppm'))]
 day = [f.convert('P', palette=Image.ADAPTIVE, colors=96) for f in day[::2]]
 day[0].save('../../docs/change-day.gif', save_all=True, append_images=day[1:], duration=100, loop=0)

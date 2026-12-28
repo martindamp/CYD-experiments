@@ -56,6 +56,11 @@ void netLoop() {
 bool netOnline() { return WiFi.status() == WL_CONNECTED; }
 bool netHasWifi() { return ssid.length() > 0; }
 
+void netInfo(char* out, size_t len) {
+  if (WiFi.status() == WL_CONNECTED) strlcpy(out, WiFi.localIP().toString().c_str(), len);
+  else strlcpy(out, "No Wi-Fi", len);
+}
+
 static long semverNum(const String& v) {
   int a = 0, b = 0, c = 0;
   sscanf(v.c_str(), "%d.%d.%d", &a, &b, &c);

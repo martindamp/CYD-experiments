@@ -492,6 +492,17 @@ void worker(Canvas& c, int index, const Pose& p, double now) {
 }
 }  // namespace
 
+namespace {
+void gear(Canvas& c, int x, int y, uint16_t col) {   // settings button
+  for (int k = 0; k < 8; k++) {
+    float a = k * 0.785398f;
+    c.thickLine(x, y, x + (int)lroundf(8 * cosf(a)), y + (int)lroundf(8 * sinf(a)), 3, col);
+  }
+  c.fillCircle(x, y, 6, col);
+  c.fillCircle(x, y, 2, rgbBE(20, 30, 50));
+}
+}  // namespace
+
 void drawColumn(Canvas& c, int index, const Pose& p, double now, bool daytime) {
   const int cx = COL_X[index];
   for (int s = 0; s < 7; s++)                     // empty sockets
@@ -510,9 +521,58 @@ void drawColumn(Canvas& c, int index, const Pose& p, double now, bool daytime) {
   }
 }
 
+namespace {
+// A corrugated site container standing on the deck, lit like the rest of the scenery. The warning
+// sign on its wall says whether the alarm is armed; the beacon on the roof blinks when it is.
+void alarmBox(Canvas& c, bool armed, bool day, double now) {
+  const uint16_t wall  = day ? rgbBE(196, 84, 48)   : rgbBE(66, 48, 66);
+  const uint16_t rib   = day ? rgbBE(160, 62, 36)   : rgbBE(48, 36, 54);
+  const uint16_t light = day ? rgbBE(224, 112, 70)  : rgbBE(84, 66, 88);
+  const uint16_t frame = day ? rgbBE(112, 42, 28)   : rgbBE(32, 28, 44);
+  const uint16_t rim   = day ? rgbBE(244, 150, 100) : rgbBE(120, 145, 180);   // sun / moonlight
+  const int x = BOX_X, y = BOX_Y, w = BOX_W, h = BOX_H - 2;   // 2 px of blocks under it
+
+  c.fillRect(x + 2, y + h, 7, 2, rgbBE(60, 56, 60));                // wooden blocks
+  c.fillRect(x + w - 9, y + h, 7, 2, rgbBE(60, 56, 60));
+  c.fillRect(x, y, w, h, wall);
+  for (int i = x + 4; i < x + w - 4; i += 4) {                      // corrugation
+    c.fillRect(i, y + 3, 1, h - 6, light);
+    c.fillRect(i + 1, y + 3, 2, h - 6, rib);
+  }
+  c.fillRect(x, y, w, 3, frame);                                    // top and bottom rails
+  c.fillRect(x, y + h - 3, w, 3, frame);
+  c.fillRect(x, y, w, 1, rim);
+  c.fillRect(x, y, 3, h, frame);                                    // corner posts
+  c.fillRect(x + w - 3, y, 3, h, frame);
+  for (int cx : {x, x + w - 3})                                     // corner castings
+    for (int cy : {y, y + h - 3}) c.fillRect(cx + 1, cy + 1, 1, 1, rim);
+
+  const bool blink = armed && fmod(now, 1.6) < 0.8;                 // roof beacon
+  c.fillRect(x + w - 13, y - 2, 7, 2, frame);
+  c.fillRect(x + w - 12, y - 6, 5, 4, blink ? rgbBE(255, 190, 40)
+                                      : armed ? rgbBE(200, 120, 20) : rgbBE(105, 100, 105));
+  if (blink) {
+    c.fillRect(x + w - 16, y - 5, 2, 1, rgbBE(255, 210, 90));
+    c.fillRect(x + w - 5, y - 5, 2, 1, rgbBE(255, 210, 90));
+    c.fillRect(x + w - 10, y - 10, 1, 2, rgbBE(255, 210, 90));
+  }
+
+  const uint16_t plate = armed ? (day ? rgbBE(255, 200, 30) : rgbBE(226, 176, 50))
+                               : (day ? rgbBE(232, 230, 220) : rgbBE(140, 146, 164));
+  const uint16_t ink = rgbBE(28, 24, 24);
+  const int pw = 33, ph = 21, px = x + (w - pw) / 2, py = y + 4;    // sign bolted to the wall
+  c.fillRect(px, py, pw, ph, plate);
+  c.rect(px, py, pw, ph, ink);
+  const char* state = armed ? "ON" : "OFF";
+  c.text(px + (pw - Canvas::textW("ALARM", 1) + 1) / 2, py + 3, "ALARM", ink);
+  c.text(px + (pw - Canvas::textW(state, 1) + 1) / 2, py + 12, state, ink);
+}
+}  // namespace
+
 void drawScene(Canvas& c, const Pose pose[COLUMNS], const Header& h, double now) {
   const bool daytime = h.sky.day >= 0.5f;
   drawScenery(c, h.sky, now);
+  alarmBox(c, h.alarm[0] != 0, daytime, now);
   for (int i = 0; i < COLUMNS; i++) drawColumn(c, i, pose[i], now, daytime);
   for (int i = 0; i < COLUMNS; i++)               // thrown bars go in front of everything
     if (pose[i].flying) litBar(c, pose[i].barX, pose[i].barY, pose[i].barAngle, daytime);
@@ -524,9 +584,15 @@ void drawScene(Canvas& c, const Pose pose[COLUMNS], const Header& h, double now)
   }
   const uint16_t ink = daytime ? rgbBE(15, 40, 80) : rgbBE(190, 200, 225);
   c.text(6, 5, h.date, ink);
-  c.fillCircle(252, 8, 3, h.online ? rgbBE(60, 220, 110) : rgbBE(110, 110, 120));
-  c.rect(264, 1, 52, 15, ink);
-  c.text(272, 5, "UPDATE", ink);
+  if (h.alarm[0]) {                               // small bell + alarm time
+    c.fillCircle(105, 7, 3, ink);
+    c.fillRect(102, 7, 7, 4, ink);
+    c.fillRect(100, 11, 11, 1, ink);
+    c.fillRect(104, 13, 3, 2, ink);
+    c.text(115, 5, h.alarm, ink);
+  }
+  c.fillCircle(284, 10, 3, h.online ? rgbBE(60, 220, 110) : rgbBE(110, 110, 120));
+  gear(c, 306, 10, ink);
   if (h.status[0]) {
     int w = Canvas::textW(h.status, 1);
     c.fillRect(160 - w / 2 - 4, 19, w + 8, 13, rgbBE(14, 18, 32));

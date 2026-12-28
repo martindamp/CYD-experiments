@@ -31,8 +31,7 @@ static inline uint16_t rgbBE(uint8_t r, uint8_t g, uint8_t b) { return swap16(rg
 // ---- clock ----
 #define TZ_RULE      "CET-1CEST,M3.5.0,M10.5.0/3"   // Denmark, incl. daylight saving
 #define BL_PIN       21
-#define BL_DAY       255
-#define BL_NIGHT     50       // dimmed 22:00 - 07:00
+#define SPEAKER_PIN  26       // on-board amplifier -> connector "SPEAK" (P4)
 
 // ---- day / night scenery: where the clock stands (Vejle area) ----
 #define SITE_LAT     55.7f

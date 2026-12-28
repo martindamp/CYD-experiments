@@ -41,13 +41,6 @@ void crane(Canvas& c, float d, double anim) {
   c.thickLine(74, 42, hx, 62, 1, col);
   c.fillRect(hx - 3, 62, 7, 4, rgbBE(200, 150, 70));
 }
-
-void cone(Canvas& c, int x) {
-  for (int i = 0; i < 11; i++)
-    c.fillRect(x - 1 - i / 3, FLOOR_Y - 12 + i, 3 + 2 * (i / 3), 1,
-               (i == 4 || i == 5) ? rgbBE(250, 245, 230) : rgbBE(240, 110, 30));
-  c.fillRect(x - 6, FLOOR_Y - 2, 13, 2, rgbBE(200, 85, 20));
-}
 }  // namespace
 
 float sunElevation(long long epoch, float* hourAngleDeg) {
@@ -176,9 +169,4 @@ void drawScenery(Canvas& c, const Sky& sky, double anim) {
       c.fillRect(x + 1, FLOOR_Y - 2, 1, 1, rgbBE(255, 210, 40));
     }
   }
-  cone(c, 147);
-  cone(c, 161);
-  c.fillRect(169, FLOOR_Y - 8, 14, 8, rgbBE(190, 80, 40));     // toolbox
-  c.fillRect(173, FLOOR_Y - 11, 6, 3, rgbBE(190, 80, 40));
-  c.fillRect(169, FLOOR_Y - 5, 14, 2, rgbBE(240, 190, 90));
 }
