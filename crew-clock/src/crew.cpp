@@ -1,13 +1,16 @@
 #include "crew.h"
 #include <math.h>
 #include <time.h>
+#include <string.h>
+#include <stdlib.h>
 
 namespace {
-enum Kind : int8_t { K_WALK, K_CLIMB, K_GRAB, K_PUT };
+enum Kind : int8_t { K_WALK, K_CLIMB, K_GRAB, K_PUT, K_WAIT, K_THROW, K_CATCH, K_CHEER };
 
 constexpr float WALK_SPEED = 62, CLIMB_SPEED = 95;   // px/s
-constexpr float T_GRAB = 0.30f, T_PUT = 0.35f;
+constexpr float T_GRAB = 0.30f, T_PUT = 0.35f, T_THROW = 0.55f, T_CHEER = 0.9f;
 constexpr float HALF_PI_F = 1.5707963f;
+constexpr int SPOT = 9;                              // throwing spot, from the column centre
 
 // Segment sockets relative to the column centre.
 struct Seg { int8_t x; int16_t y; bool vert; };
@@ -21,14 +24,16 @@ constexpr Seg SEG[7] = {
   {0, 110, false},  // G
 };
 
+constexpr Hold FLAT = {0, -34, 0}, HATCH = {0, 6, 0};
+
 // Where the bar sits relative to the worker's feet. Flat bars go over the head, upright
 // bars are held beside the body on the side of their socket.
-Column::Hold holdFor(int s) {
-  if (!SEG[s].vert) return {0, -34, 0};
-  return {SEG[s].x > 0 ? 12.f : -12.f, -18, HALF_PI_F};
+Hold holdFor(int s) {
+  if (!SEG[s].vert) return FLAT;
+  return {(int8_t)(SEG[s].x > 0 ? 12 : -12), -18, 1};
 }
-float standX(int col, int s) { return COL_X[col] + SEG[s].x - holdFor(s).dx; }
-float standFeet(int s) { return SEG[s].y - holdFor(s).dy; }
+int standX(int col, int s) { return COL_X[col] + SEG[s].x - holdFor(s).dx; }
+int standFeet(int s) { return SEG[s].y - holdFor(s).dy; }
 
 float ease(float t) { return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); }
 float mix(float a, float b, float f) { return a + (b - a) * f; }
@@ -39,14 +44,26 @@ uint8_t digitMask(int d) {
   return d < 0 || d > 9 ? 0 : M[d];
 }
 
+// ---------------------------------------------------------------- one worker's plan
 void Column::init(int index) {
   col = index;
   curX = COL_X[col];
 }
 
-void Column::add(int kind, float dur, float x, float f, Hold a, Hold b, int grab, int put) {
-  if (count >= MAX_STEPS) return;
-  steps[count++] = {dur, curX, curF, x, f, a, b, (int8_t)kind, (int8_t)grab, (int8_t)put};
+void Column::reset() {
+  count = 0;
+  total = settle = 0;
+  curX = COL_X[col];
+  curF = FLOOR_Y;
+  running = overflow = false;
+  goal = wall;
+}
+
+void Column::add(int kind, float dur, int x, int f, Hold a, Hold b, bool carry, int grab, int put,
+                 int reach) {
+  if (count >= MAX_STEPS) { overflow = true; return; }
+  steps[count++] = {dur, (int16_t)curX, (int16_t)curF, (int16_t)x, (int16_t)f, a, b,
+                    (int8_t)kind, (int8_t)grab, (int8_t)put, (int8_t)carry, (int8_t)reach};
   curX = x;
   curF = f;
   total += dur;
@@ -56,92 +73,27 @@ void Column::add(int kind, float dur, float x, float f, Hold a, Hold b, int grab
 
 // Climb down, walk over, climb up. `h` = bar carried on the way (nullptr = empty handed),
 // h[0] at departure and h[1] on arrival.
-void Column::move(float x, float f, const Hold* h) {
-  Hold none = {0, -34, 0};
-  Hold a = h ? h[0] : none, b = h ? h[1] : none;
-  if (fabsf(x - curX) < 0.5f) {
-    if (fabsf(f - curF) > 0.5f) add(K_CLIMB, fabsf(f - curF) / CLIMB_SPEED, x, f, a, b);
-    else if (h) add(K_WALK, 0.15f, x, f, a, b);
+void Column::move(int x, int f, const Hold* h) {
+  Hold a = h ? h[0] : FLAT, b = h ? h[1] : FLAT;
+  bool c = h != nullptr;
+  if (x == curX) {
+    if (f != curF) add(K_CLIMB, fabsf((float)(f - curF)) / CLIMB_SPEED, x, f, a, b, c);
+    else if (c && (a.dx != b.dx || a.dy != b.dy)) add(K_WALK, 0.15f, x, f, a, b, c);
     return;
   }
-  if (curF < FLOOR_Y - 0.5f) add(K_CLIMB, (FLOOR_Y - curF) / CLIMB_SPEED, curX, FLOOR_Y, a, a);
-  float walk = fabsf(x - curX) / WALK_SPEED;
-  add(K_WALK, walk < 0.2f ? 0.2f : walk, x, FLOOR_Y, a, b);
-  if (f < FLOOR_Y - 0.5f) add(K_CLIMB, (FLOOR_Y - f) / CLIMB_SPEED, x, f, b, b);
+  if (curF < FLOOR_Y) add(K_CLIMB, (FLOOR_Y - curF) / CLIMB_SPEED, curX, FLOOR_Y, a, a, c);
+  float walk = fabsf((float)(x - curX)) / WALK_SPEED;
+  add(K_WALK, walk < 0.2f ? 0.2f : walk, x, FLOOR_Y, a, b, c);
+  if (f < FLOOR_Y) add(K_CLIMB, (FLOOR_Y - f) / CLIMB_SPEED, x, f, b, b, c);
 }
 
-void Column::plan(uint8_t from, uint8_t to) {
-  count = 0;
-  total = settle = 0;
-  uint8_t take = from & ~to, give = to & ~from;
-  const float cx = COL_X[col];
-  const Hold hatch = {0, 6, 0};                 // bar lying in the floor hatch
-
-  // 1) move surplus bars straight to where new ones are needed (shortest moves first)
-  while (take && give) {
-    int br = -1, bg = -1;
-    float best = 1e9f;
-    for (int r = 0; r < 7; r++)
-      for (int g = 0; g < 7; g++) {
-        if (!(take >> r & 1) || !(give >> g & 1)) continue;
-        float d = fabsf(standFeet(r) - standFeet(g)) + fabsf(standX(col, r) - standX(col, g));
-        if (d < best) { best = d; br = r; bg = g; }
-      }
-    move(standX(col, br), standFeet(br), nullptr);
-    Hold a = holdFor(br), b = holdFor(bg);
-    add(K_GRAB, T_GRAB, curX, curF, a, a, br);
-    Hold way[2] = {a, b};
-    move(standX(col, bg), standFeet(bg), way);
-    add(K_PUT, T_PUT, curX, curF, b, b, -1, bg);
-    take &= ~(1 << br);
-    give &= ~(1 << bg);
-  }
-  // 2) fetch missing bars from the hatch
-  for (int g = 0; g < 7; g++) {
-    if (!(give >> g & 1)) continue;
-    Hold b = holdFor(g), flat = {0, -34, 0};
-    move(cx, FLOOR_Y, nullptr);
-    add(K_GRAB, T_GRAB + 0.15f, cx, FLOOR_Y, hatch, flat);
-    Hold way[2] = {flat, b};
-    move(standX(col, g), standFeet(g), way);
-    add(K_PUT, T_PUT, curX, curF, b, b, -1, g);
-  }
-  // 3) take the rest down and drop them in the hatch
-  for (int r = 0; r < 7; r++) {
-    if (!(take >> r & 1)) continue;
-    Hold a = holdFor(r), flat = {0, -34, 0};
-    move(standX(col, r), standFeet(r), nullptr);
-    add(K_GRAB, T_GRAB, curX, curF, a, a, r);
-    Hold way[2] = {a, flat};
-    move(cx, FLOOR_Y, way);
-    add(K_PUT, T_GRAB + 0.15f, cx, FLOOR_Y, flat, hatch);
-  }
-  float done = settle;
-  move(cx, FLOOR_Y, nullptr);   // back to the resting spot (does not change the wall)
-  settle = done;
-}
-
-void Column::begin(uint8_t target, double now) {
-  if (busy() || target == wall) return;
-  curX = COL_X[col];
-  curF = FLOOR_Y;
-  goal = target;
-  start = now;
-  plan(wall, target);
-}
-
-float Column::settleTime(uint8_t from, uint8_t to) {
-  if (from == to) return 0;
-  static Column c;                  // scratch plan; all columns have identical geometry
-  c.init(0);
-  c.curF = FLOOR_Y;
-  c.plan(from, to);
-  return c.settle;
+void Column::waitUntil(float t, bool carry, int reach) {
+  if (t > total + 0.001f) add(K_WAIT, t - total, curX, curF, FLAT, FLAT, carry, -1, -1, reach);
 }
 
 Pose Column::pose(double now) {
-  Pose p = {(float)COL_X[col], FLOOR_Y, 0, 0, 0, false, false, false, wall};
-  if (!busy()) return p;
+  Pose p = {(float)COL_X[col], FLOOR_Y, 0, 0, 0, false, false, false, false, false, 0, wall};
+  if (!running) return p;
   float t = (float)(now - start);
   if (t < 0) t = 0;
   uint8_t m = wall;
@@ -153,35 +105,182 @@ Pose Column::pose(double now) {
       if (s.put >= 0) m |= 1 << s.put;
       continue;
     }
-    float f = s.kind == K_WALK || s.kind == K_CLIMB ? t / s.dur : ease(t / s.dur);
+    bool steady = s.kind == K_WALK || s.kind == K_CLIMB || s.kind == K_CATCH;
+    float f = steady ? t / s.dur : ease(t / s.dur);
     p.x = mix(s.x0, s.x1, f);
     p.feet = mix(s.f0, s.f1, f);
     p.climbing = s.kind == K_CLIMB;
     p.walking = s.kind == K_WALK;
-    // A step carries a bar if it is a grab/put, or a move between a grab and its put.
-    bool carry = s.kind == K_GRAB || s.kind == K_PUT;
-    if (!carry) {
-      for (int k = i - 1; k >= 0; k--) {
-        if (steps[k].kind == K_GRAB) { carry = true; break; }
-        if (steps[k].kind == K_PUT) break;
-      }
-    }
-    if (carry) {
+    p.cheering = s.kind == K_CHEER;
+    p.reach = s.reach;
+    if (s.carry) {
       float r = ease(f);
       p.carrying = true;
       p.barX = p.x + mix(s.h0.dx, s.h1.dx, r);
       p.barY = p.feet + mix(s.h0.dy, s.h1.dy, r);
-      p.barAngle = mix(s.h0.angle, s.h1.angle, r);
+      p.barAngle = mix(s.h0.upright, s.h1.upright, r) * HALF_PI_F;
+      if (s.kind == K_CATCH) {                   // flies over in an arc
+        p.flying = true;
+        p.barY -= 38 * sinf(3.14159265f * f);
+        p.barAngle = 6.2831853f * f;             // one spin on the way
+      }
     }
     p.mask = m;
     return p;
   }
   wall = goal;                                  // plan finished
-  count = 0;
+  running = false;
   p.mask = wall;
   return p;
 }
 
+// ---------------------------------------------------------------- the team
+// `from` holds a bar (as `held`). It is thrown neighbour by neighbour until `to` has it flat.
+void Team::pass(int from, int to, Hold held) {
+  int dir = to > from ? 1 : -1;
+  for (int a = from; a != to; a += dir) {
+    Column &g = col[a], &r = col[a + dir];
+    Hold way[2] = {held, FLAT};
+    g.move(COL_X[a] + dir * SPOT, FLOOR_Y, way);
+    r.move(COL_X[a + dir] - dir * SPOT, FLOOR_Y, nullptr);
+    float t = g.total > r.total ? g.total : r.total;
+    g.waitUntil(t, true, dir);
+    r.waitUntil(t, false, -dir);
+    Hold air = {(int8_t)(g.curX - r.curX), -34, 0};
+    g.add(K_THROW, T_THROW, g.curX, FLOOR_Y, FLAT, FLAT, false, -1, -1, dir);
+    r.add(K_CATCH, T_THROW, r.curX, FLOOR_Y, air, FLAT, true, -1, -1, -dir);
+    held = FLAT;
+    throws++;
+  }
+}
+
+void Team::plan(const uint8_t to[COLUMNS]) {
+  uint8_t take[COLUMNS], give[COLUMNS];
+  bool free[COLUMNS];                                 // nothing to change: can help others
+  throws = 0;
+  for (int i = 0; i < COLUMNS; i++) {
+    Column& c = col[i];
+    c.reset();
+    c.goal = to[i];
+    take[i] = c.wall & ~to[i];
+    give[i] = to[i] & ~c.wall;
+    free[i] = !take[i] && !give[i];
+  }
+
+  auto unhang = [&](int i, int seg) {                 // climb up and lift a bar off the wall
+    Column& c = col[i];
+    c.move(standX(i, seg), standFeet(seg), nullptr);
+    c.add(K_GRAB, T_GRAB, c.curX, c.curF, holdFor(seg), holdFor(seg), true, seg);
+    take[i] &= ~(1 << seg);
+  };
+  auto hang = [&](int i, int seg, Hold held) {        // carry a bar to its socket
+    Column& c = col[i];
+    Hold way[2] = {held, holdFor(seg)};
+    c.move(standX(i, seg), standFeet(seg), way);
+    c.add(K_PUT, T_PUT, c.curX, c.curF, holdFor(seg), holdFor(seg), true, -1, seg);
+    give[i] &= ~(1 << seg);
+  };
+  auto fetch = [&](int i) {                           // new bar out of the own hatch
+    Column& c = col[i];
+    c.move(COL_X[i], FLOOR_Y, nullptr);
+    c.add(K_GRAB, T_GRAB + 0.15f, COL_X[i], FLOOR_Y, HATCH, FLAT, true);
+  };
+  auto drop = [&](int i, Hold held) {                 // surplus bar into the own hatch
+    Column& c = col[i];
+    Hold way[2] = {held, FLAT};
+    c.move(COL_X[i], FLOOR_Y, way);
+    c.add(K_PUT, T_GRAB + 0.15f, COL_X[i], FLOOR_Y, FLAT, HATCH, true);
+  };
+  auto lowest = [](uint8_t m) { int s = 0; while (!(m >> s & 1)) s++; return s; };
+
+  // 1) a worker moves his own surplus bars to where his digit needs them
+  for (int i = 0; i < COLUMNS; i++)
+    while (take[i] && give[i]) {
+      int br = -1, bg = -1, best = 100000;
+      for (int r = 0; r < 7; r++)
+        for (int g = 0; g < 7; g++) {
+          if (!(take[i] >> r & 1) || !(give[i] >> g & 1)) continue;
+          int d = abs(standFeet(r) - standFeet(g)) + abs(standX(i, r) - standX(i, g));
+          if (d < best) { best = d; br = r; bg = g; }
+        }
+      unhang(i, br);
+      hang(i, bg, holdFor(br));
+    }
+  // 2) one digit has too many and another too few: throw them across, nearest first
+  for (int dist = 1; dist < COLUMNS; dist++)
+    for (int a = 0; a < COLUMNS; a++)
+      for (int b = 0; b < COLUMNS; b++)
+        while (abs(a - b) == dist && take[a] && give[b]) {
+          int r = lowest(take[a]), g = lowest(give[b]);
+          unhang(a, r);
+          pass(a, b, holdFor(r));
+          hang(b, g, FLAT);
+        }
+  // 3) still missing bars: a neighbour with nothing to do fetches them and throws them over
+  for (int i = 0; i < COLUMNS; i++)
+    while (give[i]) {
+      int g = lowest(give[i]), helper = -1;
+      for (int k = i - 1; k <= i + 1; k += 2)
+        if (k >= 0 && k < COLUMNS && free[k] && (helper < 0 || col[k].total < col[helper].total))
+          helper = k;
+      if (helper >= 0) {
+        fetch(helper);
+        pass(helper, i, FLAT);
+      } else {
+        fetch(i);
+      }
+      hang(i, g, FLAT);
+    }
+  // 4) still too many: throw them to a free neighbour, who puts them away
+  for (int i = 0; i < COLUMNS; i++)
+    while (take[i]) {
+      int r = lowest(take[i]), helper = -1;
+      for (int k = i - 1; k <= i + 1; k += 2)
+        if (k >= 0 && k < COLUMNS && free[k] && (helper < 0 || col[k].total < col[helper].total))
+          helper = k;
+      unhang(i, r);
+      if (helper >= 0) {
+        pass(i, helper, holdFor(r));
+        drop(helper, FLAT);
+      } else {
+        drop(i, holdFor(r));
+      }
+    }
+  // walk home, and cheer together when the last one is done
+  float done = 0;
+  for (int i = 0; i < COLUMNS; i++) {
+    col[i].move(COL_X[i], FLOOR_Y, nullptr);
+    if (col[i].count && col[i].total > done) done = col[i].total;
+  }
+  for (int i = 0; i < COLUMNS; i++) {
+    Column& c = col[i];
+    if (!c.count || !throws) continue;
+    c.waitUntil(done, false, 0);
+    c.add(K_CHEER, T_CHEER, c.curX, FLOOR_Y, FLAT, FLAT, false);
+  }
+}
+
+void Team::start(double now) {
+  for (int i = 0; i < COLUMNS; i++) {
+    col[i].start = now;
+    col[i].running = col[i].count > 0;
+  }
+}
+
+float Team::settleTime() const {
+  float s = 0;
+  for (int i = 0; i < COLUMNS; i++)
+    if (col[i].settle > s) s = col[i].settle;
+  return s;
+}
+
+bool Team::overflowed() const {
+  for (int i = 0; i < COLUMNS; i++)
+    if (col[i].overflow) return true;
+  return false;
+}
+
+// ---------------------------------------------------------------- timing
 void Director::faceAt(long long epoch, uint8_t out[COLUMNS]) {
   time_t t = (time_t)epoch;
   struct tm l;
@@ -192,29 +291,47 @@ void Director::faceAt(long long epoch, uint8_t out[COLUMNS]) {
   out[3] = digitMask(l.tm_min % 10);
 }
 
+bool Director::busy() const {
+  for (int i = 0; i < COLUMNS; i++)
+    if (col[i].busy()) return true;
+  return false;
+}
+
 void Director::update(double now) {
+  for (int i = 0; i < COLUMNS; i++) col[i].pose(now);   // retire finished plans
+  if (busy()) return;
   long long minute = (long long)(now / 60) * 60;
   float left = (float)(minute + 60 - now);
-  uint8_t cur[COLUMNS], next[COLUMNS];
+  uint8_t cur[COLUMNS], next[COLUMNS], wall[COLUMNS];
   faceAt(minute, cur);
   faceAt(minute + 60, next);
-  for (int i = 0; i < COLUMNS; i++) {
-    Column& c = col[i];
-    c.pose(now);                                // retire finished plans
-    if (c.busy()) continue;
-    // Start early enough that the wall is right at second 00.
-    bool early = next[i] != cur[i] && left <= Column::settleTime(cur[i], next[i]);
-    if (early) {
-      if (c.mask() != next[i]) c.begin(next[i], now);
-    } else if (c.mask() != cur[i]) {
-      c.begin(cur[i], now);                     // boot, tap or clock correction: catch up
-    }
+  for (int i = 0; i < COLUMNS; i++) wall[i] = col[i].mask();
+  if (!memcmp(wall, next, COLUMNS) && left < 45) return;  // already built for next minute
+  if (memcmp(wall, cur, COLUMNS)) {                       // boot, tap or clock correction
+    team.plan(cur);
+    team.start(now);
+    prepared = false;
+    return;
+  }
+  if (!memcmp(cur, next, COLUMNS)) return;
+  if (!prepared || memcmp(preparedFor, next, COLUMNS)) {
+    team.plan(next);
+    memcpy(preparedFor, next, COLUMNS);
+    prepared = true;
+  }
+  // start early enough that the wall is right at second 00
+  if (left <= team.settleTime()) {
+    team.start(now);
+    prepared = false;
   }
 }
 
 void Director::rebuild(double now) {
-  for (int i = 0; i < COLUMNS; i++)
-    if (!col[i].busy()) col[i].begin(0, now);
+  if (busy()) return;
+  const uint8_t blank[COLUMNS] = {0};
+  team.plan(blank);
+  team.start(now);
+  prepared = false;
 }
 
 // ---------------------------------------------------------------- rendering
@@ -286,7 +403,7 @@ void worker(Canvas& c, int index, const Pose& p, double now) {
   bool wave = !p.carrying && !moving && p.feet >= FLOOR_Y - 0.5f && fmod(now + index * 5.7, 23.0) < 1.6;
   for (int s = -1; s <= 1; s += 2) {             // arms
     int sx = x + s * 6, sy = y - 16, hx = x + s * 9, hy = y - 9 + s * step * 2;
-    if (p.carrying) {
+    if (p.carrying && !p.flying) {
       float ba = p.barAngle;
       float flatX = p.barX + s * 9, flatY = p.barY + 4;
       float upX = p.barX, upY = p.barY + s * 6;
@@ -297,6 +414,12 @@ void worker(Canvas& c, int index, const Pose& p, double now) {
       if (hx < x - 12) hx = x - 12;
       if (hy < y - 31) hy = y - 31;
       if (hy > y - 4) hy = y - 4;
+    } else if (p.cheering) {
+      hx = x + s * 11;
+      hy = y - 28 - (((int)(now * 8) + (s > 0)) & 1) * 3;
+    } else if (p.reach) {                          // throwing / ready to catch
+      hx = x + p.reach * 10 + s * 2;
+      hy = y - 23 + s * 3;
     } else if (p.climbing) {
       hx = x + s * 7;
       hy = y - 22 + s * step * 5;
@@ -321,7 +444,7 @@ void drawColumn(Canvas& c, int index, const Pose& p, double now, bool daytime) {
   for (int s = 0; s < 7; s++)
     if (p.mask >> s & 1) litBar(c, cx + SEG[s].x, SEG[s].y, SEG[s].vert ? HALF_PI_F : 0, daytime);
   worker(c, index, p, now);
-  if (p.carrying) {                               // keep the bar inside its column
+  if (p.carrying && !p.flying) {                  // keep the bar inside its column
     float ext = fabsf(cosf(p.barAngle)) * barLen(p.barAngle) / 2 + fabsf(sinf(p.barAngle)) * 5;
     float bx = constrain(p.barX, cx - COL_HALF + ext, cx + COL_HALF - ext);
     litBar(c, bx, p.barY, p.barAngle, daytime);
@@ -332,6 +455,8 @@ void drawScene(Canvas& c, const Pose pose[COLUMNS], const Header& h, double now)
   const bool daytime = h.sky.day >= 0.5f;
   drawScenery(c, h.sky, now);
   for (int i = 0; i < COLUMNS; i++) drawColumn(c, i, pose[i], now, daytime);
+  for (int i = 0; i < COLUMNS; i++)               // thrown bars go in front of everything
+    if (pose[i].flying) litBar(c, pose[i].barX, pose[i].barY, pose[i].barAngle, daytime);
   if (h.synced) {                                 // colon blinks once per second
     uint16_t col = fmod(now, 2.0) < 1.0 ? (daytime ? rgbBE(255, 165, 0) : rgbBE(245, 205, 120))
                                         : (daytime ? rgbBE(200, 120, 20) : rgbBE(110, 95, 70));

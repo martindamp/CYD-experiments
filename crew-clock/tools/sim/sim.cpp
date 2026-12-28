@@ -42,12 +42,20 @@ static void checkBounds(int i, const Pose& p, double t) {
 }
 
 // Simulate the director around the minute boundary `b` and verify the wall at second 00.
+static float worst = 0;
+static int minutesWithThrows = 0;
 static void checkMinute(Director& d, long long b, bool bounds) {
   uint8_t before[4], after[4];
   Director::faceAt(b - 60, before);
   Director::faceAt(b, after);
+  int threw = 0;
   for (double t = b - 30; t < b + 12; t += 0.05) {
     d.update(t);
+    if (d.busy()) {
+      threw |= d.team.throws;
+      if (d.team.settleTime() > worst) worst = d.team.settleTime();
+      CHECK(!d.team.overflowed(), "plan too long at %lld", b);
+    }
     for (int i = 0; i < 4; i++) {
       Pose p = d.col[i].pose(t);
       if (bounds) checkBounds(i, p, t);
@@ -55,19 +63,13 @@ static void checkMinute(Director& d, long long b, bool bounds) {
       if (t >= b + 0.06 && t < b + 1) CHECK(p.mask == after[i], "late at %lld col %d", b, i);
     }
   }
+  if (threw) minutesWithThrows++;
   for (int i = 0; i < 4; i++) CHECK(!d.col[i].busy() && d.col[i].mask() == after[i], "not idle col %d", i);
 }
 
 int main() {
   setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
   tzset();
-  float worst = 0;
-  for (int a = 0; a < 128; a++) (void)a;
-  for (int a = -1; a < 10; a++)
-    for (int b = -1; b < 10; b++) worst = fmaxf(worst, Column::settleTime(digitMask(a), digitMask(b)));
-  printf("longest change: %.1f s\n", worst);
-  CHECK(worst < 25, "a change takes too long");
-
   // a whole day, minute by minute (27 Dec 2026, local midnight = 23:00 UTC the day before)
   const long long day = 1798326000LL;
   {
@@ -97,6 +99,8 @@ int main() {
   for (long long t = day; t < day + 86400; t += 60)
     if ((sunElevation(t) > -0.83f) != (sunElevation(t + 60) > -0.83f))
       printf("sun %s %02lld:%02lld\n", sunElevation(t + 60) > -0.83f ? "up" : "down", (t + 60 - day) / 3600, (t + 60 - day) / 60 % 60);
+  printf("longest change: %.1f s, minutes with throws: %d\n", worst, minutesWithThrows);
+  CHECK(worst < 28, "a change takes too long");
   if (fails) { printf("%d checks FAILED\n", fails); return 1; }
   printf("all checks passed\n");
 

@@ -9,8 +9,10 @@ fetched from the floor hatch when more are needed, and dropped back when there a
 
 - **Day and night.** Construction site with crane, moon and stars after dark; sun and green hills by
   day, following the real sun at `SITE_LAT`/`SITE_LON` in `src/board.h`.
-- **One worker per digit.** Worker, ladder and bar never leave their column, so they cannot overlap.
-- **On time.** Work starts early enough (at most about 19 s) that the new digits are up at :00.
+- **Teamwork.** Spare bars are thrown from one digit to another, relayed neighbour by neighbour, and
+  an idle worker fetches bars for a busy one. They cheer together when the time is built.
+- **One worker per digit.** Worker, ladder and bar never leave their column, so they cannot overlap; only thrown bars cross over.
+- **On time.** Work starts early enough (at most about 12 s) that the new digits are up at :00.
 - **Danish time** with daylight saving (`TZ_RULE` in `src/board.h`).
 - **Wi-Fi** is set in the web flasher (Improv). **Updates** over the air: tap UPDATE.
 - **Tap** the clock to rebuild it. The backlight dims 22:00-07:00.
