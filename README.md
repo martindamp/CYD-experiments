@@ -11,6 +11,7 @@ lives in its own folder, has its own web flasher on GitHub Pages and can contain
 | [space-game](space-game/) | *Star Ring*: a space-game prototype. Orbit a ring, shoot two kinds of shielded enemies flying out of the starfield, catch Spread/Laser/Grenade power-ups. TFT_eSPI 80 MHz. |
 | [portfolio-tracker](portfolio-tracker/) | Tracks a portfolio of securities: total value, a two-week value chart and a scrollable list of holdings with today's change. Holdings come from a `portfolio.json` on Pages; prices from the Yahoo Finance API. |
 | [crew-clock](crew-clock/) | An animated clock: four tiny workers climb ladders and rebuild the digits every minute. Danish time. TFT_eSPI 80 MHz. |
+| [soccer-clock](soccer-clock/) | An animated clock: four footballers play the digits into place ball by ball, in your team's colours and with its logo. Danish time. TFT_eSPI 80 MHz. |
 
 ## How the pipeline works
 

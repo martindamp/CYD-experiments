@@ -1,0 +1,122 @@
+#include "scenery.h"
+#include <math.h>
+#include "match.h"
+
+namespace {
+constexpr float RAD = 0.017453293f;
+constexpr int STAND_Y = 18, BOARD_Y = 42, PITCH_Y = 53;   // top of the stand, boards and grass
+
+Rgb blend(Rgb a, Rgb b, float f) {
+  return {(uint8_t)(a.r + (b.r - a.r) * f), (uint8_t)(a.g + (b.g - a.g) * f), (uint8_t)(a.b + (b.b - a.b) * f)};
+}
+
+void floodlight(Canvas& c, int x, bool on) {
+  const uint16_t steel = on ? rgbBE(80, 92, 120) : rgbBE(130, 140, 155);
+  c.fillRect(x - 1, 8, 2, STAND_Y - 8, steel);
+  c.fillRect(x - 9, 2, 18, 7, steel);
+  for (int r = 0; r < 2; r++)
+    for (int i = 0; i < 4; i++)
+      c.fillRect(x - 7 + i * 4, 3 + r * 3, 2, 2, on ? rgbBE(255, 252, 215) : rgbBE(205, 215, 225));
+}
+}  // namespace
+
+float sunElevation(long long epoch, float* hourAngleDeg) {
+  double n = epoch / 86400.0 - 10957.5;                       // days since J2000.0
+  double g = fmod(357.529 + 0.98560028 * n, 360.0) * RAD;
+  double q = fmod(280.459 + 0.98564736 * n, 360.0);
+  double L = (q + 1.915 * sin(g) + 0.020 * sin(2 * g)) * RAD;
+  double e = 23.439 * RAD;
+  double dec = asin(sin(e) * sin(L));
+  double ra = atan2(cos(e) * sin(L), cos(L)) / RAD;
+  double gmst = fmod(280.46061837 + 360.98564736629 * n, 360.0);
+  double ha = fmod(gmst + SITE_LON - ra, 360.0);
+  while (ha > 180) ha -= 360;
+  while (ha < -180) ha += 360;
+  if (hourAngleDeg) *hourAngleDeg = (float)ha;
+  return (float)(asin(sin(SITE_LAT * RAD) * sin(dec) +
+                      cos(SITE_LAT * RAD) * cos(dec) * cos(ha * RAD)) / RAD);
+}
+
+Sky skyAt(long long epoch) {
+  Sky s;
+  float ha;
+  float el = sunElevation(epoch, &ha);
+  float f = (el + 6.0f) / 8.0f;          // dark below -6 deg (civil twilight), day above +2
+  s.day = f < 0 ? 0 : f > 1 ? 1 : f;
+  float x = 0.5f + ha / 260.0f;
+  s.sunX = x < 0 ? 0 : x > 1 ? 1 : x;
+  return s;
+}
+
+void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, double anim, bool party) {
+  const float d = sky.day;
+  const float glow = 1 - fabsf(2 * d - 1);       // strongest in the middle of dawn/dusk
+
+  for (int y = max(0, c.y0); y < min(STAND_Y, c.y0 + c.h); y++) {
+    float v = y / (float)STAND_Y;
+    Rgb s = blend({10, 18, 42}, {(uint8_t)(110 + 50 * v), (uint8_t)(185 + 25 * v), 245}, d);
+    s = blend(s, {240, 130, 80}, glow * (0.3f + 0.5f * v));
+    c.hline(0, y, SCR_W, be(s));
+  }
+  if (c.y0 < STAND_Y) {
+    if (d < 0.4f) {
+      uint32_t r = 12345;
+      for (int i = 0; i < 26; i++) {
+        r = r * 1664525u + 1013904223u;
+        c.fillRect((r >> 8) % SCR_W, (r >> 20) % STAND_Y, 1, 1, rgbBE(140, 155, 190));
+      }
+      c.fillCircle(196, 9, 6, rgbBE(250, 225, 165));
+      c.fillCircle(199, 7, 5, rgbBE(12, 22, 48));
+    } else {
+      c.fillCircle(178 + (int)(50 * sky.sunX), 10, 6, rgbBE(255, 225, 70));
+    }
+    floodlight(c, 164, d < 0.5f);
+    floodlight(c, 248, d < 0.5f);
+  }
+
+  // the stand: rows of supporters in the team's colours, jumping when there is a goal
+  const float light = 0.42f + 0.58f * d;
+  if (c.y0 < BOARD_Y && c.y0 + c.h > STAND_Y) {
+    c.fillRect(0, STAND_Y, SCR_W, BOARD_Y - STAND_Y, be(blend({24, 28, 44}, {92, 98, 112}, d)));
+    c.fillRect(0, STAND_Y, SCR_W, 2, be(blend({70, 80, 105}, {190, 196, 205}, d)));
+    const uint16_t coat[4] = {be(shade(kit.shirt, light)), be(shade(kit.second, light)),
+                              be(shade(kit.shirt, light * 0.8f)), be(shade({70, 80, 110}, light))};
+    const uint16_t face = be(shade({240, 190, 150}, light));
+    for (int row = 0; row < 3; row++)
+      for (int i = 0; i < 64; i++) {
+        uint32_t r = (uint32_t)(row * 64 + i + 1) * 2654435761u;
+        if ((r >> 28) == 0) continue;                       // an empty seat
+        int x = i * 5 + (row & 1) * 2, y = STAND_Y + 4 + row * 7;
+        double beat = fmod(anim * (party ? 3.5 : 0.35) + (r >> 8 & 255) / 256.0, 1.0);
+        if (beat < (party ? 0.5 : 0.04)) y -= party ? 2 : 1;
+        c.fillRect(x + 1, y, 2, 2, face);
+        c.fillRect(x, y + 2, 4, 4, coat[r >> 16 & 3]);
+        if (d < 0.5f && party && beat < 0.06) c.fillRect(x, y, 3, 3, rgbBE(255, 255, 255));   // camera
+      }
+  }
+
+  // boards beside the pitch with the club's name rolling past
+  if (c.y0 < PITCH_Y && c.y0 + c.h > BOARD_Y) {
+    const Rgb board = shade(kit.shirt, 0.6f + 0.4f * d);
+    c.fillRect(0, BOARD_Y, SCR_W, PITCH_Y - BOARD_Y, be(board));
+    char name[sizeof kit.name];
+    fontText(kit.name, name, sizeof name);
+    int w = Canvas::textW(name, 1) + 36;
+    int x = -(int)fmod(anim * 14, (double)w);
+    const uint16_t ink = be(inkOn(board, kit.second));
+    for (; name[0] && x < SCR_W; x += w) {
+      c.text(x, BOARD_Y + 2, name, ink);
+      c.fillCircle(x + w - 21, BOARD_Y + 5, 2, ink);
+    }
+  }
+
+  // the pitch: mown stripes, wider towards the viewer
+  const Rgb g0 = blend({18, 78, 44}, {58, 150, 58}, d), g1 = blend({22, 90, 50}, {68, 164, 66}, d);
+  for (int y = PITCH_Y, k = 0, n = 15; y < SCR_H; y += n, n += 3, k++) c.fillRect(0, y, SCR_W, n, be(k & 1 ? g1 : g0));
+  const uint16_t line = be(blend(g1, {255, 255, 255}, 0.45f));
+  c.fillRect(0, PITCH_Y + 1, SCR_W, 1, line);
+  c.fillRect(160, PITCH_Y + 1, 1, FLOOR_Y - PITCH_Y, line);
+  const int cy = ROW0 + 5 * PITCH;
+  c.fillCircle(160, cy, 26, line);
+  c.fillCircle(160, cy, 25, be(g0));
+}

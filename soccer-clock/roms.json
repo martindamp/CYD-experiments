@@ -1,0 +1,13 @@
+{
+  "id": "soccer-clock",
+  "title": "Soccer Clock",
+  "summary": "A clock where four footballers play the digits into place ball by ball, in your team's colours and with its logo. TFT_eSPI 80 MHz.",
+  "roms": [
+    {
+      "id": "clock",
+      "env": "clock",
+      "name": "Soccer Clock",
+      "desc": "Animated football clock, Danish time"
+    }
+  ]
+}

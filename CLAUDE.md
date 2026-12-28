@@ -68,3 +68,14 @@ One folder per experiment; everything (code, comments, UI) in English.
 - `tools/sim/render.sh` checks all 1440 minute changes + both DST switches and writes `docs/`.
 - `src/net.cpp` = Improv + NTP (`TZ_RULE` in `board.h`) + OTA. Use `configTzTime`, never `configTime`.
 - `case/` = 3D-printed case; `crew-clock-case.sc` (SolidCraft) is the source, re-export the 3MF/STL/STEP after changes.
+
+## soccer-clock
+- Derived from crew-clock (same strips, `Director`/`Demo`, settings, alarm, net); fixes there may apply here too.
+- `src/match.cpp` = planner + rendering, hardware-free. A digit is 25 ball slots; `Match::plan` works ball by
+  ball (`play()` = one ball, first time, by one or two players). Players stay inside `COL_X +- COL_HALF`; balls may cross.
+- `src/kit.cpp` = team model, palette, logo drawing. Logo file = 40x40 + 96x96, RGB565 BE + alpha (32448 bytes).
+- `src/web.cpp` = web server on the device (`src/kitpage.h` is the page; the browser scales the logo).
+  Changing requests need the header `X-Clock: 1`. Logo in LittleFS, kit + settings in NVS ("soccer").
+- Never commit a real club logo: the repo and the site are public.
+- Unix time + a `float` loses the seconds; keep such sums in `double`.
+- `tools/sim/render.sh` as in crew-clock; `LOGO=/path/logo.bin` draws with an uploaded logo.
