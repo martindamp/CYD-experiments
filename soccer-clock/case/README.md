@@ -25,9 +25,10 @@ PrusaSlicer's estimates with 3 perimeters and 15 % infill.
 | green | `base` | 6 h, 54 g |
 | club colour | `stand-left`, `stand-right`, `tier` | 6 h 40 min, 68 g |
 | dark | `screen-house`, `back-cover` | 11 h 20 min, 118 g |
-| white | `lines`, 2 x `goal`, 2 x `roof`, 2 x `floodlight` | 2 h, 15 g |
+| white | `lines`, 2 x `goal`, 2 x `roof`, 2 x `floodlight` | 2 h, 14 g |
 
 - Give the two stands a 4 mm brim: they are tall and stand on thin walls.
+- The goals are small and flat, with a net of 0.6 mm strings: print them slowly.
 - `lines` is only 0.8 mm thick. It is pressed into the grooves in the pitch.
 - **Test print:** `goal-left`, `lines` and `base` (stopped at 5 mm) show whether goal and lines fit the pitch. For the click, print
   `roof-left` and `stand-left`. If a click is too tight or too loose, change `TONGUE` in `build_steps.py`.

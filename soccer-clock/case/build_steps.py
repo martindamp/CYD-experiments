@@ -83,7 +83,7 @@ box("Pitch", -PW / 2 + 0.2, PW / 2 - 0.2, 0, PD - 0.2, PL - 0.5, PL + PH, "join"
 do("solid.combine", target="Base", tools=["Lines"], operation="cut", keep_tools=True, offset=0.1, name="Line grooves")
 for s in (-1, 1):
     n = "R" if s > 0 else "L"
-    for y in (-8, 8): box(f"Goal slot {n}{y}", s * (gx + 5.65), s * (gx + 7.15), my + y - 1.7, my + y + 1.7, 1.2, 6, "cut", "Base")
+    for y in (-7.5, 7.5): box(f"Goal slot {n}{y}", s * (gx + 0.85), s * (gx + 2.75), my + y - 1.7, my + y + 1.7, 1.2, 6, "cut", "Base")
     for y in STAND_Y: solid(f"Stand click {n}{y}", "XZ", [xz([(s * (W / 2 - SKIN + a), PL + b) for a, b in TONGUE])], y - 4, 8, "join", "Base")
     for y in HOUSE_Y: solid(f"House click {n}{y}", "XZ", [xz([(s * (IN + a), PL + b) for a, b in TONGUE])], y - 4, 8, "join", "Base")
 stage(1)
@@ -120,13 +120,13 @@ for s in (-1, 1): box(f"Tier ear {s}", s * (w - 1), s * (X + 3.2), PD + 4, PD + 
 stage(2)
 
 # ---- 3: goals, roofs, floodlights
-g, zg = gx, PL + PH
-box("Goal back", g + 5.8, g + 7, my - 12, my + 12, zg, zg + 10, "new", None, "Goal right")
-box("Goal top", g, g + 6, my - 12, my + 12, zg + 8.8, zg + 10, "join", "Goal right")
-for y in (my - 12, my + 10.8): box(f"Goal side {y}", g, g + 6, y, y + 1.2, zg, zg + 10, "join", "Goal right")
-for y in (-8, 8): box(f"Goal foot {y}", g + 5.8, g + 7, my + y - 1.5, my + y + 1.5, zg - 2.5, zg + 1, "join", "Goal right")
-solid("Goal net", "YZ", [rect(my - 10.3 + i * 3.02, my - 8.1 + i * 3.02, zg + 1.4 + j * 3.9, zg + 4.5 + j * 3.9) for i in range(7) for j in (0, 1)],
-      g + 5.5, 2, "cut", "Goal right")
+g, zg, GW, GH, POST = gx + 1, PL + PH, 18, 8, 1.4   # a flat goal just behind the line: frame, and a thin net at its back
+box("Goal frame", g, g + 1.6, my - GW / 2, my + GW / 2, zg, zg + GH, "new", None, "Goal right")
+box("Goal opening", g - 1, g + 1, my - GW / 2 + POST, my + GW / 2 - POST, zg - 1, zg + GH - POST, "cut", "Goal right")
+cw, ch = (GW - 2 * POST - 5 * 0.6) / 6, (GH - POST - 3 * 0.6) / 3     # 6 x 3 holes, strings 0.6 wide
+solid("Goal net", "YZ", [rect(my - GW / 2 + POST + i * (cw + 0.6), my - GW / 2 + POST + i * (cw + 0.6) + cw, zg + 0.6 + j * (ch + 0.6), zg + 0.6 + j * (ch + 0.6) + ch)
+                         for i in range(6) for j in range(3)], g - 1, 4, "cut", "Goal right")
+for y in (-7.5, 7.5): box(f"Goal foot {y}", g, g + 1.6, my + y - 1.5, my + y + 1.5, zg - 2.5, zg, "join", "Goal right")
 do("solid.mirror", bodies=["Goal right"], plane="YZ", name="Goal left side", body_name="Goal left")
 zr, xe = PL + SH, W / 2
 box("Roof", xe - 25, xe, 0, 91, zr, zr + 2, "new", None, "Roof right")
