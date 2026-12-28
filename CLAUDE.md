@@ -71,8 +71,9 @@ One folder per experiment; everything (code, comments, UI) in English.
 
 ## soccer-clock
 - Derived from crew-clock (same strips, `Director`/`Demo`, settings, alarm, net); fixes there may apply here too.
-- `src/match.cpp` = planner + rendering, hardware-free. A digit is 25 ball slots; `Match::plan` works ball by
-  ball (`play()` = one ball, first time, by one or two players). Players stay inside `COL_X +- COL_HALF`; balls may cross.
+- `src/match.cpp` = planner + rendering, hardware-free. A digit is 29 ball slots; `Match::plan` works ball by
+  ball and `play()` gives each ball to the player who gets there first. Players roam the whole pitch.
+- Keep the gap between two digits (22+ px) at least twice the ball pitch (9-10 px), or the time gets hard to read.
 - `src/kit.cpp` = team model, palette, logo drawing. Logo file = 40x40 + 96x96, RGB565 BE + alpha (32448 bytes).
 - `src/web.cpp` = web server on the device (`src/kitpage.h` is the page; the browser scales the logo).
   Changing requests need the header `X-Clock: 1`. Logo in LittleFS, kit + settings in NVS ("soccer").

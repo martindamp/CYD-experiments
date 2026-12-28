@@ -183,7 +183,8 @@ void drawTeam(Canvas& c, const Kit& k, const char* address, const uint8_t* logo,
   c.fillRect(6, 183, 86, 53, rgbBE(58, 150, 58));   // how it looks
   Pose p;
   p.x = 24;
-  drawPlayer(c, 1, p, k, now, 232);
+  p.y = 232;
+  drawPlayer(c, 1, p, k, now);
   drawLogo(c, 66, 210, false, logo, k);
   c.text(100, 186, "Logo + club name: open", rgbBE(140, 160, 200));
   c.text(100, 198, address, rgbBE(255, 220, 120));

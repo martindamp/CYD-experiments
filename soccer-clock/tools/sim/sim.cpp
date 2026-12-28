@@ -38,7 +38,7 @@ static void scene(const char* name, const Frame& f, const Header& h, double anim
   save(name, [&](Canvas& c) { drawScene(c, f, h, kit, logo, anim); });
 }
 
-// No pixel of a player may leave its own column.
+// No pixel of a player may leave the pitch: not off the screen, and not over the scoreboard.
 static void checkPlayer(int i, const Pose& p, double t) {
   static uint16_t full[SCR_W * SCR_H];
   memset(full, 0, sizeof full);
@@ -46,29 +46,33 @@ static void checkPlayer(int i, const Pose& p, double t) {
   drawPlayer(c, i, p, kit, t);
   for (int y = 0; y < SCR_H; y++)
     for (int x = 0; x < SCR_W; x++)
-      if (full[y * SCR_W + x]) CHECK(abs(x - COL_X[i]) <= COL_HALF, "player %d leaks at x=%d y=%d", i, x, y);
+      if (full[y * SCR_W + x]) CHECK(x > 0 && x < SCR_W - 1 && y > BOX_Y + BOX_H - 5 && y < SCR_H - 1, "player %d leaks at x=%d y=%d", i, x, y);
 }
 
 // Nobody teleports, and every ball in the air stays on the screen.
+static long frames = 0, crowded = 0;             // how often players stand on top of each other
 static void checkMotion(const Frame& a, const Frame& b, double dt) {
-  for (int i = 0; i < COLUMNS; i++)
-    CHECK(fabs(a.pose[i].x - b.pose[i].x) <= 125 * dt + 0.5, "player %d jumps %.1f px", i, a.pose[i].x - b.pose[i].x);
+  for (int i = 0; i < PLAYERS; i++) {
+    double d = hypot(a.pose[i].x - b.pose[i].x, a.pose[i].y - b.pose[i].y);
+    CHECK(d <= 135 * dt + 0.5, "player %d jumps %.1f px", i, d);
+  }
+  frames++;
+  for (int i = 0; i < PLAYERS; i++)
+    for (int j = 0; j < i; j++)
+      if (fabs(b.pose[i].x - b.pose[j].x) < 9 && fabs(b.pose[i].y - b.pose[j].y) < 14) { crowded++; i = PLAYERS; break; }
   for (int i = 0; i < b.flying; i++)
     CHECK(b.fly[i].x > 3 && b.fly[i].x < SCR_W - 4 && b.fly[i].y > 3 && b.fly[i].y < SCR_H - 4, "ball off screen %d,%d", b.fly[i].x, b.fly[i].y);
 }
 
 static float worst = 0;
-static int minutesWithPasses = 0;
 static void checkMinute(Director& d, long long b, bool bounds) {
   uint32_t before[4], after[4];
   Director::faceAt(b - 60, before);
   Director::faceAt(b, after);
-  int passes = 0;
   Frame last, f;
   for (double t = b - 30; t < b + 12; t += 0.05) {
     d.update(t);
     if (d.match.busy()) {
-      passes |= d.match.passes;
       if (d.match.settleTime() > worst) worst = d.match.settleTime();
       CHECK(!d.match.overflow, "plan too long at %lld", b);
     }
@@ -81,7 +85,6 @@ static void checkMinute(Director& d, long long b, bool bounds) {
       if (t >= b + 0.06 && t < b + 1) CHECK(f.wall[i] == after[i], "late at %lld col %d", b, i);
     }
   }
-  if (passes) minutesWithPasses++;
   for (int i = 0; i < 4; i++) CHECK(!d.match.busy() && d.match.wall[i] == after[i], "not idle col %d", i);
 }
 
@@ -132,7 +135,7 @@ int main(int argc, char** argv) {
     CHECK(sawBlank && t < from + 25, "rebuild");
   }
   CHECK(sunElevation(day + 8 * 3600) < -3 && sunElevation(day + 12 * 3600) > 9, "sun elevation noon");
-  printf("longest change: %.1f s, minutes with passes: %d\n", worst, minutesWithPasses);
+  printf("longest change: %.1f s, players on top of each other: %.2f %% of the time\n", worst, 100.0 * crowded / frames);
   CHECK(worst < 24, "a change takes too long");
   // hidden test mode: runs to the end, celebrates, can be stopped half way
   {
@@ -207,7 +210,7 @@ int main(int argc, char** argv) {
   {
     Settings s;
     CHECK(tapSettings(s, 270, 10) == ACT_ALARM, "alarm button");
-    CHECK(hitsAlarmBox(160, 205) && !hitsAlarmBox(160, 117) && !hitsAlarmBox(40, 205) && !hitsAlarmBox(212, 205) && !hitsAlarmBox(160, 100),
+    CHECK(hitsAlarmBox(160, 28) && !hitsAlarmBox(160, 142) && !hitsAlarmBox(100, 8) && !hitsAlarmBox(262, 10) && hitsGear(308, 228) && !hitsGear(296, 184),
           "alarm container touch area");
     CHECK(tapAlarmSettings(s, 170, 73) == ACT_CHANGED && s.alarmHour == 6 && s.alarmOn, "hour -");
     CHECK(tapAlarmSettings(s, 300, 103) == ACT_CHANGED && s.alarmMin == 1, "minute +");
@@ -289,10 +292,11 @@ int main(int argc, char** argv) {
       if (i >= PATTERNS) { k.shirt = {255, 205, 30}; k.second = {30, 80, 200}; k.shorts = k.second; }
       Pose p;
       p.x = 30 + (i % PATTERNS) * 60;
+      p.y = 80 + i / PATTERNS * 80;
       if (i == 6) p.kick = 1;
       if (i == 7) p.cheering = true;
       if (i == 8) p.running = true;
-      drawPlayer(c, i & 3, p, k, 1, 80 + i / PATTERNS * 80);
+      drawPlayer(c, i & 3, p, k, 1);
     }
   });
   return 0;

@@ -1,9 +1,9 @@
 // Soccer Clock model + renderer (hardware-free, also runs in tools/sim).
 //
-// Every segment is a row of footballs: 3 in a flat one, 4 in an upright one, 25 per digit.
-// Four players, one per digit, never leave their own column. A change is planned ball by ball:
-// a ball drops from the wall (or rolls out of a goal), is played first time by one or two
-// players, and lands in its new place (or in the goal).
+// Every segment is a row of footballs lying on the pitch: 3 in a flat one, 5 in an upright one,
+// 29 per digit. There is a goal at each end of the pitch with two players in front of it. For a
+// change they run onto the pitch and kick every ball that is in the wrong place to a new place,
+// or into a goal when it is not needed. Missing balls are fetched out of the goals.
 #pragma once
 #include <stdint.h>
 #include "canvas.h"
@@ -11,28 +11,30 @@
 #include "kit.h"
 #include "scenery.h"
 
-constexpr int COLUMNS = 4, SLOTS = 25;
-constexpr int COL_X[COLUMNS] = {40, 108, 212, 280};
-constexpr int COL_HALF = 33;                 // no part of a player is drawn further out
-constexpr int FLOOR_Y = 224;                 // where the players stand
-constexpr int ROW0 = 62, PITCH = 11;         // ball rows of the digits: 11 rows, 11 px apart
-constexpr int NET = -1;                      // "slot" of a ball that lies in the goal
+constexpr int COLUMNS = 4, SLOTS = 29, PLAYERS = 4;
+constexpr int COL_X[COLUMNS] = {57, 116, 204, 263};
+constexpr int ROW0 = 82, PITCH = 10;         // ball rows of the digits: 13 rows, 10 px apart
+constexpr int MID_Y = ROW0 + 6 * PITCH;      // middle of the pitch, the goals and the digits
+constexpr int GOAL_W = 11, GOAL_H = 76;      // left goal at x 0..10, the right one mirrored
+constexpr int HOME_X[PLAYERS] = {23, 23, SCR_W - 24, SCR_W - 24};     // feet, in front of the goal
+constexpr int HOME_Y[PLAYERS] = {MID_Y - 2, MID_Y + 38, MID_Y - 2, MID_Y + 38};
+constexpr int NET = -1;                      // "slot" of a ball that lies in a goal
 
 uint8_t digitMask(int digit);                // 7 segment bits A..G, 0 = blank
 uint32_t digitBalls(int digit);              // the same as 25 ball bits
 void slotPos(int slot, int& dx, int& y);     // dx from the column centre
 
 struct Pose {
-  float x = 0;
-  bool running = false, cheering = false;
+  float x = 0, y = 0;                        // feet
+  bool running = false, cheering = false, home = false;
   int8_t dir = 1;                            // foot used / direction of running
-  float kick = 0, jump = 0;                  // 0..1: leg out / header
+  float kick = 0;                            // 0..1: leg out
 };
 struct BallAt { int16_t x, y; uint8_t spin; };
 
 struct Frame {                               // everything that moves, at one moment
   uint32_t wall[COLUMNS] = {0};
-  Pose pose[COLUMNS];
+  Pose pose[PLAYERS];
   BallAt fly[COLUMNS * SLOTS];
   int flying = 0;
 };
@@ -47,27 +49,26 @@ public:
   bool busy() const { return running; }
   float settleTime() const { return settle; }   // seconds until the last ball is in place
   uint32_t wall[COLUMNS] = {0};
-  int passes = 0;                            // balls played from player to player in this plan
   bool overflow = false;
 
 private:
-  static constexpr int MAX_BALLS = COLUMNS * SLOTS, MAX_TOUCH = 64;
+  static constexpr int MAX_BALLS = COLUMNS * SLOTS, MAX_TOUCH = 80;
   struct Ball {
-    float t0, ta, tb, t1;                    // leaves, first touch, second touch (= ta if one), lands
-    int16_t xa, ya, xb, yb;                  // where it is touched
+    float t0, ta, tb, t1;                    // leaves its place, at the foot, kicked, lands
+    int16_t x0, y0, xa, ya, xb, yb, x1, y1;  // between ta and tb a player dribbles it from a to b
     int8_t c0, s0, c1, s1;                   // from / to: column and slot (or NET)
   };
-  struct Touch { float t; int16_t x; int8_t dir; bool head; };
+  struct Touch { float t; int16_t x, y; int8_t dir; bool kick; };   // position of the feet
   Ball ball[MAX_BALLS];
-  Touch touch[COLUMNS][MAX_TOUCH];
-  int balls = 0, touches[COLUMNS] = {0};
+  Touch touch[PLAYERS][MAX_TOUCH];
+  int balls = 0, touches[PLAYERS] = {0};
   float settle = 0, total = 0;
-  bool running = false;
+  bool running = false, cheer = false;
   double begun = 0;
 
-  float ready(int p, int x) const;
-  void addTouch(int p, float t, int x, int dir, bool head);
-  void play(int a, int s0, int b, int s1);
+  float ready(int p, int x, int y) const;
+  void addTouch(int p, float t, int x, int y, int dir, bool kick);
+  void play(int c0, int s0, int c1, int s1, bool dribble);
   void collapse();
   uint32_t wallAt(int col, float t) const;
 };
@@ -106,11 +107,15 @@ private:
   float pause = 0, celebrating = -1;
 };
 
-// Scoreboard between the hour and minute players: shows the alarm state, tap to set it.
-constexpr int BOX_W = 54, BOX_H = 34, BOX_X = 160 - BOX_W / 2, BOX_Y = FLOOR_Y - BOX_H - 4;
+// Scoreboard on the stand: shows the alarm state, tap to set it.
+constexpr int BOX_W = 70, BOX_H = 37, BOX_X = 160 - BOX_W / 2, BOX_Y = 4;
 inline bool hitsAlarmBox(int x, int y) {      // generous: a fingertip is wider than the board
-  return x >= BOX_X - 10 && x < BOX_X + BOX_W + 10 && y >= BOX_Y - 10;
+  return x >= BOX_X - 14 && x < BOX_X + BOX_W + 14 && y < BOX_Y + BOX_H + 12;
 }
+
+// Settings button in the bottom right corner.
+constexpr int GEAR_X = SCR_W - 15, GEAR_Y = SCR_H - 15;
+inline bool hitsGear(int x, int y) { return x > GEAR_X - 30 && y > GEAR_Y - 25; }
 
 struct Header {
   char date[20] = "";
@@ -121,6 +126,6 @@ struct Header {
   Sky sky;
 };
 
-void drawPlayer(Canvas& c, int index, const Pose& p, const Kit& k, double anim, int floorY = FLOOR_Y);
+void drawPlayer(Canvas& c, int index, const Pose& p, const Kit& k, double anim);
 void drawBall(Canvas& c, int x, int y, uint8_t spin, bool day);
 void drawScene(Canvas& c, const Frame& f, const Header& h, const Kit& k, const uint8_t* logo, double anim);

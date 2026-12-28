@@ -65,13 +65,13 @@ void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, double anim, bool pa
         r = r * 1664525u + 1013904223u;
         c.fillRect((r >> 8) % SCR_W, (r >> 20) % STAND_Y, 1, 1, rgbBE(140, 155, 190));
       }
-      c.fillCircle(196, 9, 6, rgbBE(250, 225, 165));
-      c.fillCircle(199, 7, 5, rgbBE(12, 22, 48));
+      c.fillCircle(212, 9, 6, rgbBE(250, 225, 165));
+      c.fillCircle(215, 7, 5, rgbBE(12, 22, 48));
     } else {
-      c.fillCircle(178 + (int)(50 * sky.sunX), 10, 6, rgbBE(255, 225, 70));
+      c.fillCircle(200 + (int)(40 * sky.sunX), 10, 6, rgbBE(255, 225, 70));
     }
-    floodlight(c, 164, d < 0.5f);
-    floodlight(c, 248, d < 0.5f);
+    floodlight(c, 111, d < 0.5f);
+    floodlight(c, 262, d < 0.5f);
   }
 
   // the stand: rows of supporters in the team's colours, jumping when there is a goal
@@ -115,8 +115,14 @@ void drawScenery(Canvas& c, const Sky& sky, const Kit& kit, double anim, bool pa
   for (int y = PITCH_Y, k = 0, n = 15; y < SCR_H; y += n, n += 3, k++) c.fillRect(0, y, SCR_W, n, be(k & 1 ? g1 : g0));
   const uint16_t line = be(blend(g1, {255, 255, 255}, 0.45f));
   c.fillRect(0, PITCH_Y + 1, SCR_W, 1, line);
-  c.fillRect(160, PITCH_Y + 1, 1, FLOOR_Y - PITCH_Y, line);
-  const int cy = ROW0 + 5 * PITCH;
-  c.fillCircle(160, cy, 26, line);
-  c.fillCircle(160, cy, 25, be(g0));
+  c.fillRect(160, PITCH_Y + 1, 1, SCR_H - PITCH_Y, line);
+  c.fillRect(0, SCR_H - 5, SCR_W, 1, line);
+  for (int side = 0; side < 2; side++) {         // goal area in front of each goal
+    const int x = side ? SCR_W - 35 : 34, top = MID_Y - 54;
+    c.fillRect(x, top, 1, 109, line);
+    c.fillRect(side ? x : 0, top, 35, 1, line);
+    c.fillRect(side ? x : 0, top + 108, 35, 1, line);
+  }
+  c.fillCircle(160, MID_Y, 26, line);
+  c.fillCircle(160, MID_Y, 25, be(g0));
 }

@@ -267,7 +267,7 @@ void loop() {
         if (act == ACT_TEST) { alarmClock.test((long long)now); applyBacklight(); }
       } else if (screen == TEAM) {
         if (tapTeam(kit, x, y) == ACT_BACK) { screen = SETTINGS; kitSave(); }
-      } else if (x > 260 && y < 45) {           // gear
+      } else if (hitsGear(x, y)) {           // gear
         demo.stop(director);
         screen = SETTINGS;
       } else if (hitsAlarmBox(x, y)) {          // the scoreboard: straight to the alarm page
